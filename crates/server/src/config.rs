@@ -1,0 +1,72 @@
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
+use hearth_proto::DEFAULT_PORT;
+use serde::Deserialize;
+
+/// `hearth.toml`. Every setting has a default, so an empty or missing file is fine.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Config {
+    /// Used for TCP (chat, files) and UDP (voice, video) alike.
+    pub port: u16,
+    pub data_dir: PathBuf,
+    /// Address to print in the first join link. Guessed when empty.
+    pub public_host: String,
+    pub max_upload_mb: u64,
+    /// Uploads are refused once all files together reach this size.
+    pub max_storage_gb: u64,
+    /// Daily database backups to keep. 0 turns them off.
+    pub backups: usize,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            port: DEFAULT_PORT,
+            data_dir: "data".into(),
+            public_host: String::new(),
+            max_upload_mb: 100,
+            max_storage_gb: 10,
+            backups: 7,
+        }
+    }
+}
+
+impl Config {
+    /// Loads `path`, or `hearth.toml` in the current directory if it exists.
+    pub fn load(path: Option<&Path>) -> Result<Self> {
+        let default = Path::new("hearth.toml");
+        let path = match path {
+            Some(path) => path,
+            None if default.exists() => default,
+            None => return Ok(Self::default()),
+        };
+        let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        toml::from_str(&text).with_context(|| format!("in {}", path.display()))
+    }
+
+    pub fn max_upload(&self) -> u64 {
+        self.max_upload_mb.saturating_mul(1 << 20)
+    }
+
+    pub fn max_storage(&self) -> u64 {
+        self.max_storage_gb.saturating_mul(1 << 30)
+    }
+
+    pub fn files_dir(&self) -> PathBuf {
+        self.data_dir.join("files")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn partial_files_keep_defaults_and_typos_are_errors() {
+        let config: Config = toml::from_str("port = 9000").unwrap();
+        assert_eq!((config.port, config.max_upload_mb), (9000, 100));
+        assert!(toml::from_str::<Config>("prot = 9000").is_err());
+    }
+}

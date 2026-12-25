@@ -1,0 +1,131 @@
+# Hearth
+
+A private place for up to ten friends: text channels, direct messages, files, voice calls and screen
+sharing. You run the server, so nobody else has your conversations.
+
+- **Server:** one Rust program for a small Linux VPS. No database to set up, no domain, no certificates.
+- **App:** a Windows desktop app (Tauri: Rust with a small web interface).
+
+## Set up the server
+
+You need a Linux VPS with a public IP address and systemd (Debian, Ubuntu, Fedora and most others). The
+smallest one any provider sells is enough, since the server itself uses around 10 MB of memory. Bandwidth
+matters more: every shared screen is sent to each viewer, at up to 10 Mbit/s per viewer.
+
+1. Copy `hearth-server-linux-x86_64.tar.gz` to the VPS (for an ARM server, use the `aarch64` file):
+
+   ```powershell
+   scp release\hearth-server-linux-x86_64.tar.gz root@YOUR-SERVER-IP:
+   ```
+
+2. Sign in to the VPS and install it:
+
+   ```sh
+   tar xzf hearth-server-linux-x86_64.tar.gz
+   sudo sh hearth-server/install.sh
+   ```
+
+3. If your provider has its own firewall (Hetzner, AWS, Oracle and others), open port **7700 for both TCP
+   and UDP** there. If only TCP is open, chat works but calls don't.
+
+The installer prints your join link. **Whoever uses that first link becomes the owner**, so use it yourself.
+
+If the link shows a private address such as `10.0.0.4`, replace that part with the VPS's public IP.
+
+## Invite people
+
+Give everyone the installer, `Hearth_…_x64-setup.exe`. Then click an empty seat at the top of the window
+and copy a link. Each link works for one person and lasts seven days.
+
+Windows shows a "Windows protected your PC" warning for the installer, because it isn't signed with a paid
+certificate. People can continue with *More info*, then *Run anyway*.
+
+## Look after the server
+
+| To | Run on the VPS |
+| --- | --- |
+| Update | Unpack the new archive and run `sudo sh hearth-server/install.sh` again |
+| See what it is doing | `journalctl -u hearth -f` |
+| Change settings | Edit `/etc/hearth/hearth.toml`, then `systemctl restart hearth` |
+| Reset a password, even the owner's | `sudo -u hearth hearth-server -c /etc/hearth/hearth.toml reset-password NAME` |
+
+Restarting takes about a second. Apps reconnect on their own, calls included, and messages written in the
+meantime are sent afterwards.
+
+**Backups.** Everything is in `/var/lib/hearth`. The server saves a copy of the database to `backups/`
+every day and keeps seven. Those copies are on the same disk, so also copy the folder somewhere else now
+and then. The most important files are `cert.pem` and `key.pem`: without them, every app has to join again
+with a new link.
+
+## How private is it?
+
+- All traffic is encrypted: TLS 1.3 for chat and files, DTLS-SRTP for calls.
+- A join link contains the fingerprint of your server's certificate. The app talks to that exact server and
+  refuses any other.
+- Passwords are stored as Argon2id hashes. Direct messages are hidden from everyone else, admins included.
+- It is **not end-to-end encrypted**. Whoever controls the VPS could read messages and listen to calls.
+- Friends see each other's names, but never each other's IP addresses. All traffic goes through the server.
+
+## Limits
+
+- Ten members. Calls rely on this: every connection is set up for nine other people from the start.
+- Calls need UDP. On networks that block it, such as some offices and schools, chat works but calls don't.
+- A shared screen adapts to its slowest viewer, down to 1 Mbit/s. Viewers below that keep the sound but get no
+  picture until their connection improves.
+- Push to talk doesn't work while a program running as administrator is in front.
+- The app doesn't update itself. Send people the new installer; it installs over the old version.
+
+## Building
+
+You need Rust, Node.js and the Visual Studio Build Tools (C++).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1
+```
+
+This puts the installer and the server archive into `release\`. The first run downloads the Linux compiler
+(zig) into `%USERPROFILE%\.hearth-build`, and a full build takes several minutes. Add `-Arm` for ARM servers.
+
+If this folder is synced by OneDrive or similar, keep build output out of it. Create `.cargo\config.toml`:
+
+```toml
+[build]
+target-dir = "C:/Users/YOU/.hearth-build/target"
+```
+
+### Working on it
+
+```powershell
+cargo run -p hearth-server
+```
+
+```powershell
+cd app; npx tauri dev
+```
+
+To talk to yourself, start a second copy of the app with `hearth.exe --profile two`. Each profile has its
+own account.
+
+| Folder | What's inside |
+| --- | --- |
+| `crates/proto` | Messages between app and server, and join links |
+| `crates/server` | The server. `sfu.rs` is the voice and video relay |
+| `crates/net` | The app's networking: certificate pinning, reconnecting, file transfer |
+| `app/src-tauri` | The desktop app's Rust side |
+| `app/src` | The interface (Svelte) |
+
+### Tests
+
+```powershell
+cargo test
+```
+
+Runs in a few seconds. `tests/calls.rs` simulates whole calls over bad networks, `tests/server.rs` runs real
+clients against a real server.
+
+```powershell
+cd app; npm test; npx tauri build --debug --no-bundle; cargo build -p hearth-server; npm run e2e
+```
+
+Opens two copies of the app and has them chat, call and share a screen, including a server restart in the
+middle. Set `E2E_WSL` to the name of a WSL distribution to run the Linux server in it instead.

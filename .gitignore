@@ -1,0 +1,8 @@
+/target
+node_modules/
+dist/
+/release/
+*.log
+# Local-only: points build output outside OneDrive (see README, "Building").
+.cargo/config.toml
+app/src-tauri/gen/
