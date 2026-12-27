@@ -633,6 +633,7 @@ impl Sfu {
         for watch in &mut peer.watches {
             watch.take_if(|w| !live.contains(&w.user) || !wants.contains(&w.user));
         }
+        let watched_nothing = peer.watches.iter().flatten().next().is_none();
         let mut started = vec![];
         for user in peer.wants.iter().copied().filter(|user| live.contains(user)) {
             if peer.watches.iter().flatten().all(|w| w.user != user)
@@ -641,6 +642,12 @@ impl Sfu {
                 *free = Some(Watch { user, waiting: true, paused: false, contradicted_since: None });
                 started.push(user);
             }
+        }
+        if watched_nothing && !started.is_empty() {
+            // Voice alone sends so little that a single hiccup leaves an estimate far below what the
+            // connection can do. Starting over beats holding back the first seconds of video.
+            peer.estimate = INITIAL_ESTIMATE_BPS;
+            peer.rtc.bwe().reset(Bitrate::bps(INITIAL_ESTIMATE_BPS));
         }
         for user in started {
             self.want_keyframe(channel, user);

@@ -62,7 +62,7 @@ try {
         [IO.File]::WriteAllText((Join-Path $stage $file), $text)
     }
     $archive = Join-Path $release "juicebox-server-linux-$arch.tar.gz"
-    Invoke-Tool 'Pack the server' { tar.exe -czf $archive -C (Split-Path $stage) juicebox-server }
+    Invoke-Tool 'Pack the server' { & "$env:SystemRoot\System32\tar.exe" -czf $archive -C (Split-Path $stage) juicebox-server }
 
     if (-not $ServerOnly) {
         Push-Location (Join-Path $root 'app')

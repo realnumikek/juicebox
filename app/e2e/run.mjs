@@ -586,6 +586,8 @@ try {
 
   // A server restart in the middle of it all
   const before = await heard(bob)
+  const calls = async () => Math.min(await alice.eval('__pcs.length'), (await bob.eval('__pcs.length')) - 1) // Bob's first one was blocked
+  const callsBefore = await calls()
   if (wsl) log(`note: server memory during the call: ${linux('sh', '-c', `grep VmRSS /proc/$(pgrep -f '[j]uicebox-server --config' | head -1)/status`).replace(/\s+/g, ' ')}`)
   stopServer()
   await alice.read('Trying')
@@ -598,7 +600,8 @@ try {
   check(before > 0, 'a message written while offline is delivered after a server restart')
   await until('the call to come back', async () => {
     const [stream] = await bob.eval(`__inbound('video')`)
-    return stream?.framesDecoded > 10 && (await heard(alice)) > 50 && (await heard(bob)) > 50
+    // The old connection still counts as connected for a while, and must not pass for the new one.
+    return (await calls()) > callsBefore && stream?.framesDecoded > 10 && (await heard(alice)) > 50 && (await heard(bob)) > 50
   }, 15_000)
   check(true, 'the call and the shared screen come back by themselves')
   const copies = await alice.eval(`[...document.querySelectorAll('.body')].filter((b) => b.innerText === 'written while offline').length`)

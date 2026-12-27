@@ -661,6 +661,38 @@ fn a_stream_starts_well_after_a_long_voice_call() {
     }
 }
 
+/// Voice alone says little about a connection. A hiccup during it, or a PC that is busy with a game,
+/// must not make the server hold back or pause the screen that is shared next.
+#[test]
+fn a_stream_starts_well_after_hiccups_during_the_voice_call() {
+    for (jitter, lasting) in [(60, false), (150, false), (300, false), (60, true), (120, true), (250, true)] {
+        for (calm_seconds, bps) in [(0, 400_000), (1, 3_000_000), (3, 8_000_000)] {
+            let mut world = World::new();
+            let source = world.join(1, FAST);
+            let viewer = world.join(2, FAST);
+            world.run(SECOND * 6);
+            world.people[viewer].down.link.jitter = Duration::from_millis(jitter);
+            world.run(SECOND * 2);
+            if !lasting {
+                world.people[viewer].down.link.jitter = Duration::ZERO;
+            }
+            world.run(SECOND * calm_seconds);
+            world.share(source, bps);
+            world.watch(viewer, source);
+            let what =
+                format!("{jitter} ms of jitter (lasting: {lasting}), {bps} bps after {calm_seconds} s");
+            let since = world.now;
+            world.run(SECOND * 2);
+            let frames = world.people[viewer].seen_since(since);
+            assert!(frames >= 45, "{what}: only {frames} of about 60 frames at the start");
+            for second in 2..20 {
+                world.run(SECOND);
+                assert!(!world.people[viewer].paused, "{what}: paused after {second} s");
+            }
+        }
+    }
+}
+
 /// A window nobody is typing in needs very little data. That must not be mistaken for a connection
 /// that can't deliver more.
 #[test]
