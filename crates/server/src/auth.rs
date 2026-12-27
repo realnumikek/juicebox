@@ -81,6 +81,22 @@ pub fn clean_username(text: &str) -> Result<String, ApiError> {
     Ok(text)
 }
 
+/// Turns a name from elsewhere into one that is valid here.
+pub fn username_from(text: &str) -> String {
+    let name: String = text
+        .to_lowercase()
+        .chars()
+        .filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '.' | '-'))
+        .take(20)
+        .collect();
+    if name.len() < 2 { format!("member{name}") } else { name }
+}
+
+pub fn name_from(text: &str) -> String {
+    let short: String = text.chars().take(32).collect();
+    clean_line(&short, 32, "Your name").unwrap_or_else(|_| "Member".into())
+}
+
 pub fn check_password(password: &str) -> Result<(), ApiError> {
     match password.chars().count() {
         0..8 => invalid("Use a password with at least 8 characters."),
@@ -148,6 +164,23 @@ mod tests {
         for bad in ["a", "has space", "ünïcode", "way-too-long-username-here"] {
             assert!(clean_username(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn foreign_names_become_valid_ones() {
+        for (from, to) in [
+            ("Sam_1", "sam_1"),
+            ("ünï", "membern"),
+            ("", "member"),
+            ("x".repeat(32).as_str(), &"x".repeat(20)),
+        ] {
+            let name = username_from(from);
+            assert_eq!(name, to);
+            assert_eq!(clean_username(&name).unwrap(), name);
+        }
+        assert_eq!(name_from("  Zoë 🍊 "), "Zoë 🍊");
+        assert_eq!(name_from("\u{200b}"), "Member");
+        assert_eq!(name_from(&"y".repeat(99)).len(), 32);
     }
 
     #[test]

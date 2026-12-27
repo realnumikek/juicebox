@@ -24,6 +24,8 @@ enum Command {
     Link,
     /// Set a new random password for someone who is locked out, including the owner
     ResetPassword { username: String },
+    /// Tie someone's account to a Discord account, for example after they lost their old one
+    LinkDiscord { username: String, discord_id: String },
     /// Write a backup of the database to a file. Safe while the server is running
     Backup { file: PathBuf },
 }
@@ -72,6 +74,24 @@ async fn main() -> Result<()> {
                 .await?;
             anyhow::ensure!(found, "nobody is called {username:?}");
             println!("New password for {username}: {password}");
+            Ok(())
+        }
+        Command::LinkDiscord { username, discord_id } => {
+            anyhow::ensure!(
+                juicebox_proto::discord::valid_id(&discord_id),
+                "that isn't a Discord user ID. In Discord, turn on Developer Mode, then right-click the person"
+            );
+            let name = username.trim().to_lowercase();
+            let id = discord_id.clone();
+            let found = open_data(&config)?
+                .call(move |tx| {
+                    let Some((user, _)) = db::credentials(tx, &name)? else { return Ok(false) };
+                    db::link_discord(tx, user, &id)?;
+                    Ok(true)
+                })
+                .await?;
+            anyhow::ensure!(found, "nobody is called {username:?}");
+            println!("{username} now signs in with the Discord account {discord_id}");
             Ok(())
         }
         Command::Backup { file } => {

@@ -2,7 +2,7 @@
   import { chat } from '../lib/chat.svelte'
   import * as ipc from '../lib/ipc'
   import { WORDMARK } from '../lib/slice'
-  import { errorText } from '../lib/types'
+  import { errorText, type ApiError } from '../lib/types'
   import Slice from './Slice.svelte'
 
   let link = $state('')
@@ -27,7 +27,8 @@
     try {
       await work()
     } catch (e) {
-      error = errorText(e)
+      // Pressing "Cancel" isn't a problem worth mentioning.
+      if ((e as ApiError).code !== 'conflict' || !server?.discord) error = errorText(e)
     } finally {
       busy = false
     }
@@ -45,6 +46,16 @@
       else await ipc.login(link, username, password)
       await chat.start()
     })
+
+  const enterWithDiscord = () =>
+    run(async () => {
+      await ipc.discordSignIn(link)
+      await chat.start()
+    })
+
+  function cancel() {
+    void ipc.cancelDiscord()
+  }
 </script>
 
 <main>
@@ -58,7 +69,7 @@
     {#if !server}
       <form onsubmit={(e) => (e.preventDefault(), check())}>
         <h1>Paste your link to join</h1>
-        <p class="hint">Whoever runs the server can send you one. It works for one person.</p>
+        <p class="hint">Whoever runs the server can send you one.</p>
         <label class="field">
           <span>Link</span>
           <!-- svelte-ignore a11y_autofocus -->
@@ -66,6 +77,24 @@
         </label>
         {#if error}<p class="error" role="alert">{error}</p>{/if}
         <button class="button primary" disabled={busy || !link.trim()}>{busy ? 'Connecting…' : 'Continue'}</button>
+      </form>
+    {:else if server.discord}
+      <form onsubmit={(e) => (e.preventDefault(), enterWithDiscord())}>
+        <h1>{server.has_invite ? `Take a seat at ${server.name}` : `Sign in to ${server.name}`}</h1>
+        {#if busy}
+          <p>Continue in your browser. This window comes back by itself.</p>
+          <button type="button" class="button" onclick={cancel}>Cancel</button>
+        {:else}
+          <p class="hint">
+            {server.name} learns your Discord name, ID and picture, nothing else. It can't see your messages or servers.
+          </p>
+          {#if error}<p class="error" role="alert">{error}</p>{/if}
+          <!-- svelte-ignore a11y_autofocus -->
+          <button class="button primary" autofocus>Continue with Discord</button>
+          <div class="switch">
+            <button type="button" onclick={() => ((server = null), (error = ''))}>Use a different link</button>
+          </div>
+        {/if}
       </form>
     {:else}
       <form onsubmit={(e) => (e.preventDefault(), enter())}>

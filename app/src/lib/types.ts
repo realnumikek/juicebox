@@ -79,6 +79,7 @@ export type ServerEvent =
       reads: { channel: number; message: number }[]
       voice: VoiceMember[]
       max_upload: number
+      discord: boolean
     }
   | { ev: 'server_renamed'; name: string }
   | { ev: 'message' | 'message_updated'; message: Message }

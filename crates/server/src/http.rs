@@ -16,7 +16,10 @@ use axum::{
     routing::{get, post},
 };
 use futures_util::StreamExt;
-use juicebox_proto::*;
+use juicebox_proto::{
+    discord::{DiscordBody, verifier},
+    *,
+};
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tokio_util::io::ReaderStream;
 
@@ -27,6 +30,7 @@ pub fn router(app: App) -> Router {
         .route("/api/info", get(info))
         .route("/api/register", post(register))
         .route("/api/login", post(login))
+        .route("/api/discord", post(discord_sign_in))
         .route("/api/logout", post(logout))
         .route("/api/files", post(upload).layer(DefaultBodyLimit::disable()))
         .route("/api/files/{id}", get(download))
@@ -99,7 +103,12 @@ fn limiter_key(addr: SocketAddr) -> IpAddr {
 
 async fn info(State(app): State<App>) -> Answer<Json<ServerInfo>> {
     let name = app.db.call(|tx| db::server_name(tx)).await?;
-    Ok(Json(ServerInfo { name, version: env!("CARGO_PKG_VERSION").into(), protocol: PROTOCOL }))
+    Ok(Json(ServerInfo {
+        name,
+        version: env!("CARGO_PKG_VERSION").into(),
+        protocol: PROTOCOL,
+        discord: app.discord.as_ref().map(|d| d.client_id.clone()),
+    }))
 }
 
 async fn register(
@@ -108,6 +117,7 @@ async fn register(
     Json(body): Json<RegisterBody>,
 ) -> Answer<Json<Session>> {
     app.sign_ins.check(limiter_key(addr))?;
+    passwords_allowed(&app)?;
     let username = auth::clean_username(&body.username)?;
     let name = if body.name.trim().is_empty() { body.username.trim() } else { &body.name };
     let name = auth::clean_line(name, 32, "Your name")?;
@@ -124,10 +134,10 @@ async fn register(
             Ok(user)
         })
         .await?;
-    let id = user.id;
-    tracing::info!(user = id, "new member joined");
+    let session = Session { token, user: user.id, username: user.username.clone() };
+    tracing::info!(user = user.id, "new member joined");
     app.hub.update_user(user);
-    Ok(Json(Session { token, user: id }))
+    Ok(Json(session))
 }
 
 async fn login(
@@ -136,8 +146,10 @@ async fn login(
     Json(body): Json<LoginBody>,
 ) -> Answer<Json<Session>> {
     app.sign_ins.check(limiter_key(addr))?;
+    passwords_allowed(&app)?;
     let username = body.username.trim().to_lowercase();
-    let found = app.db.call(move |tx| db::credentials(tx, &username)).await?;
+    let name = username.clone();
+    let found = app.db.call(move |tx| db::credentials(tx, &name)).await?;
     let (user, hash) = found.unzip();
     let valid = auth::verify_password(body.password, hash).await?;
     let Some(user) = user.filter(|_| valid) else {
@@ -146,7 +158,88 @@ async fn login(
     let token = auth::random_code(48);
     let new_token = token.clone();
     app.db.call(move |tx| db::create_session(tx, user, &new_token)).await?;
-    Ok(Json(Session { token, user }))
+    Ok(Json(Session { token, user, username }))
+}
+
+fn passwords_allowed(app: &App) -> Result<(), ApiError> {
+    match app.discord {
+        Some(_) => Err(ApiError::new(
+            ErrorCode::Forbidden,
+            "This server signs people in with Discord. Update the app and try again.",
+        )),
+        None => Ok(()),
+    }
+}
+
+/// Signs a member in, or lets someone new in with an invite.
+async fn discord_sign_in(
+    State(app): State<App>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    Json(body): Json<DiscordBody>,
+) -> Answer<Json<Session>> {
+    app.sign_ins.check(limiter_key(addr))?;
+    let Some(discord) = &app.discord else {
+        return Err(
+            ApiError::new(ErrorCode::BadRequest, "This server doesn't use Discord to sign in.").into()
+        );
+    };
+    let who = discord.identify(&body.code, &verifier(&body.seed, &app.fingerprint)).await?;
+
+    let (username, name) = (auth::username_from(&who.username), auth::name_from(&who.name));
+    let invite = body.invite.trim().to_lowercase();
+    let token = auth::random_code(48);
+    let (new_token, id) = (token.clone(), who.id.clone());
+    let (user, is_new) = app
+        .db
+        .call(move |tx| {
+            let known = db::discord_user(tx, &id)?;
+            let is_new = known.is_none();
+            let user = match known {
+                Some(user) => user,
+                None if invite.is_empty() => {
+                    return Err(ApiError::new(
+                        ErrorCode::Forbidden,
+                        "Your Discord account isn't a member here yet. Ask for an invite link.",
+                    )
+                    .into());
+                }
+                None => db::join_with_discord(tx, &invite, &id, &username, &name)?,
+            };
+            db::create_session(tx, user.id, &new_token)?;
+            Ok((user, is_new))
+        })
+        .await?;
+
+    let session = Session { token, user: user.id, username: user.username.clone() };
+    if is_new {
+        tracing::info!(user = user.id, "new member joined with Discord");
+        if let Some(address) = who.picture.filter(|_| user.avatar.is_none()) {
+            // Nobody should have to wait for a picture to get in.
+            tokio::spawn(adopt_picture(app.clone(), user.id, address));
+        }
+        app.hub.update_user(user);
+    }
+    Ok(Json(session))
+}
+
+async fn adopt_picture(app: App, user: UserId, address: String) {
+    let Some(discord) = &app.discord else { return };
+    let Some(bytes) = discord.picture(&address).await else { return };
+    let file = Attachment {
+        id: auth::random_code(26),
+        name: "discord.png".into(),
+        mime: "image/png".into(),
+        size: bytes.len() as u64,
+        width: None,
+        height: None,
+    };
+    if let Err(error) = tokio::fs::write(app.config.files_dir().join(&file.id), bytes).await {
+        return tracing::warn!("couldn't store a picture: {error}");
+    }
+    match app.db.call(move |tx| db::first_avatar(tx, user, &file)).await {
+        Ok(user) => app.hub.update_user(user),
+        Err(error) => tracing::warn!("couldn't set a picture: {error}"),
+    }
 }
 
 async fn logout(State(app): State<App>, auth: Auth) -> Answer<StatusCode> {

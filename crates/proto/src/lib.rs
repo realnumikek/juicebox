@@ -6,6 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod discord;
 mod link;
 pub use link::{JoinLink, LinkError};
 
@@ -361,6 +362,9 @@ pub enum Event {
         reads: Vec<ReadMarker>,
         voice: Vec<VoiceMember>,
         max_upload: u64,
+        /// People sign in with Discord here, so passwords don't exist.
+        #[serde(default)]
+        discord: bool,
     },
     ServerRenamed {
         name: String,
@@ -452,6 +456,9 @@ pub struct ServerInfo {
     pub name: String,
     pub version: String,
     pub protocol: u32,
+    /// Id of the Discord application to sign in with. `None` means usernames and passwords.
+    #[serde(default)]
+    pub discord: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -473,6 +480,8 @@ pub struct LoginBody {
 pub struct Session {
     pub token: String,
     pub user: UserId,
+    #[serde(default)]
+    pub username: String,
 }
 
 #[cfg(test)]

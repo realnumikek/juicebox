@@ -8,10 +8,13 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createSocket } from 'node:dgram'
+import { createHash } from 'node:crypto'
+import { createServer as createWebServer } from 'node:http'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { crc32, deflateSync } from 'node:zlib'
 
 const target = process.env.CARGO_TARGET_DIR ?? join(process.env.USERPROFILE, '.juicebox-build', 'target')
 const build = process.env.E2E_BUILD ?? 'debug'
@@ -59,6 +62,72 @@ async function freePort() {
   }
 }
 
+// ---- a stand-in for Discord ----------------------------------------------------------------
+
+// With E2E_DISCORD=1 people sign in with Discord instead of a password.
+const discord = process.env.E2E_DISCORD && {
+  /** What the next person does on Discord's page: approve, decline, or leave it open. */
+  answer: 'approve',
+  codes: new Map(),
+  people: {
+    alice: { id: '200000000000000001', username: 'alice_agren', global_name: 'Alice Ågren', avatar: null },
+    bob: { id: '200000000000000002', username: 'bob', global_name: 'Bob', avatar: 'abc123' },
+  },
+}
+
+function png(size, [r, g, b]) {
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data])
+    const frame = Buffer.alloc(body.length + 8)
+    frame.writeUInt32BE(data.length)
+    body.copy(frame, 4)
+    frame.writeUInt32BE(crc32(body), body.length + 4)
+    return frame
+  }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(size)
+  header.writeUInt32BE(size, 4)
+  header.set([8, 2], 8)
+  const row = Buffer.from([0, ...Array(size).fill([r, g, b]).flat()])
+  const pixels = deflateSync(Buffer.concat(Array(size).fill(row)))
+  return Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), chunk('IHDR', header), chunk('IDAT', pixels), chunk('IEND', Buffer.alloc(0))])
+}
+
+if (discord) {
+  const web = createWebServer(async (request, response) => {
+    const url = new URL(request.url, 'http://discord')
+    const json = (status, body) => response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body))
+    const [, person] = /^\/(\w+)\/oauth2\/authorize$/.exec(url.pathname) ?? []
+    if (person) {
+      discord.asked = Object.fromEntries(url.searchParams)
+      if (discord.answer === 'leave') return response.end('Do you want to allow this?')
+      const back = new URL(discord.asked.redirect_uri)
+      back.searchParams.set('state', discord.asked.state)
+      if (discord.answer === 'decline') back.searchParams.set('error', 'access_denied')
+      else {
+        const code = `code${discord.codes.size}`
+        discord.codes.set(code, { person, challenge: discord.asked.code_challenge })
+        back.searchParams.set('code', code)
+      }
+      return response.writeHead(302, { location: back.href }).end()
+    }
+    if (url.pathname === '/api/oauth2/token') {
+      let text = ''
+      for await (const part of request) text += part
+      const form = new URLSearchParams(text)
+      const grant = discord.codes.get(form.get('code'))
+      discord.codes.set(form.get('code'), null)
+      const proof = createHash('sha256').update(form.get('code_verifier') ?? '').digest('base64url')
+      return grant?.challenge === proof ? json(200, { access_token: grant.person }) : json(400, { error: 'invalid_grant' })
+    }
+    if (url.pathname === '/api/users/@me') return json(200, discord.people[request.headers.authorization.slice(7)])
+    if (url.pathname.startsWith('/cdn/')) return response.end(png(64, [255, 165, 0]))
+    response.writeHead(404).end()
+  })
+  await new Promise((ready) => web.listen(0, '127.0.0.1', ready))
+  discord.base = `http://127.0.0.1:${web.address().port}`
+}
+
 // ---- the server ----------------------------------------------------------------------------
 
 // With E2E_WSL=Ubuntu-24.04 the Linux build from scripts/release.ps1 runs inside that WSL distribution,
@@ -72,7 +141,9 @@ const port = await freePort()
 const config = join(work, 'juicebox.toml')
 const host = wsl ? linux('hostname', '-I').split(' ')[0] : '127.0.0.1'
 const data = wsl ? linuxData : join(work, 'data')
-writeFileSync(config, `port = ${port}\ndata_dir = '${data}'\npublic_host = "${host}"\n`)
+writeFileSync(config, `port = ${port}\ndata_dir = '${data}'\npublic_host = "${host}"\n${
+  discord ? `discord_client_id = "139444103933014847"\ndiscord_api = "${discord.base}/api"\ndiscord_cdn = "${discord.base}/cdn"\n` : ''
+}`)
 
 function stopServer() {
   if (wsl) linux('sh', '-c', `pkill -f '[j]uicebox-server --config ${inLinux(config)}' || true`)
@@ -172,6 +243,7 @@ class App {
     this.child = spawn(join(target, build, 'juicebox.exe'), ['--profile', `e2e${this.name}`], {
       env: {
         ...process.env,
+        ...(discord && { JUICEBOX_DISCORD: `${discord.base}/${this.name}` }),
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [
           `--remote-debugging-port=${debugPort}`, '--use-fake-device-for-media-stream', '--mute-audio',
           // The two windows cover each other, and Windows would freeze the one below.
@@ -342,11 +414,38 @@ try {
   await alice.read("That isn't a Juicebox link")
   await alice.fill('Link', link)
   await alice.click('Continue')
-  await alice.fill('Your name', 'Alice Ågren')
-  await sleep(1200) // for the logo to light up
-  await alice.shot('1-join')
-  await alice.fill('Password', 'password123')
-  await alice.click('Join')
+  if (discord) {
+    await alice.read('nothing else. It can')
+    await sleep(1200)
+    await alice.shot('1-join')
+    // Changing your mind in the app, and then on Discord
+    discord.answer = 'leave'
+    await alice.click('Continue with Discord')
+    await alice.read('Continue in your browser')
+    await alice.shot('1b-waiting')
+    await alice.click('Cancel')
+    await alice.read('Continue with Discord')
+    check(!(await alice.eval(`!!document.querySelector('.error')`)), 'cancelling goes back without a fuss')
+    discord.answer = 'decline'
+    await alice.click('Continue with Discord')
+    await alice.read('You cancelled signing in on Discord')
+    check(discord.asked.scope === 'identify' && discord.asked.code_challenge_method === 'S256', 'Discord is asked for name and picture only')
+    // Someone else's website trying to slip in an answer of its own
+    discord.answer = 'leave'
+    await alice.click('Continue with Discord')
+    await alice.read('Continue in your browser')
+    const forged = await until('the waiting app', () => fetch('http://127.0.0.1:47613/callback?code=evil&state=guess'))
+    check(forged.status === 404, 'answers that nobody asked for are ignored')
+    await alice.click('Cancel')
+    discord.answer = 'approve'
+    await alice.click('Continue with Discord')
+  } else {
+    await alice.fill('Your name', 'Alice Ågren')
+    await sleep(1200) // for the logo to light up
+    await alice.shot('1-join')
+    await alice.fill('Password', 'password123')
+    await alice.click('Join')
+  }
   await alice.read('Write the first message', 20_000)
   check(true, 'the owner can join with the first link')
 
@@ -356,12 +455,24 @@ try {
   await alice.key('Escape', 'Escape', 27)
   await bob.fill('Link', invite)
   await bob.click('Continue')
-  await bob.fill('Your name', 'Bob')
-  await bob.fill('Password', 'password123')
-  await bob.click('Join')
+  if (discord) await bob.click('Continue with Discord')
+  else {
+    await bob.fill('Your name', 'Bob')
+    await bob.fill('Password', 'password123')
+    await bob.click('Join')
+  }
   await bob.see('.composer')
   await alice.see('[aria-label^="Bob, online"]')
   check(true, 'a friend can join with an invite and shows up at once')
+
+  if (discord) {
+    await until("Bob's Discord picture", () => alice.eval(`document.querySelector('[aria-label^="Bob"] img')?.naturalWidth > 0`))
+    await alice.click('Settings')
+    await alice.read('Change picture')
+    check(!(await alice.eval(`document.body.innerText.includes('password')`)), 'name and picture come from Discord, and passwords are gone')
+    await alice.shot('1c-profile')
+    await alice.key('Escape', 'Escape', 27)
+  }
 
   // Chatting
   await alice.say('general', 'Hello **Bob**, look: https://example.com/a_(b).')
@@ -546,6 +657,18 @@ try {
   server = startServer()
   await alice.see('.composer', 25_000)
   check(true, 'and gets in as soon as the server is back')
+
+  if (discord) {
+    // Like on a new PC: the same button, with a link that has no invite left in it
+    await bob.click('Settings')
+    await bob.click('Sign out')
+    await bob.fill('Link', invite)
+    await bob.click('Continue')
+    await bob.click('Continue with Discord')
+    await bob.see('.composer')
+    await bob.read('general')
+    check(true, 'signing in again needs no new invite')
+  }
 
   const problems = [...alice.problems, ...bob.problems]
   check(!problems.length, `no errors in the console${problems.length ? `:\n${[...new Set(problems)].join('\n')}` : ''}`)

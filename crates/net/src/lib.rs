@@ -11,6 +11,7 @@ use std::{
 use futures_util::{SinkExt, StreamExt, stream::FuturesUnordered};
 use juicebox_proto::{
     ApiError, Attachment, ErrorCode, JoinLink, LoginBody, RegisterBody, ServerInfo, Session,
+    discord::DiscordBody,
 };
 use rand::Rng;
 use tokio::{net::TcpStream, sync::mpsc, task::JoinHandle};
@@ -142,6 +143,11 @@ impl Api {
 
     pub async fn login(&self, body: &LoginBody) -> Result<Session, ApiError> {
         let request = self.http.post(format!("{}/login", self.base)).json(body);
+        read_json(request.send().await.map_err(|e| explain(&e))?).await
+    }
+
+    pub async fn discord(&self, body: &DiscordBody) -> Result<Session, ApiError> {
+        let request = self.http.post(format!("{}/discord", self.base)).json(body);
         read_json(request.send().await.map_err(|e| explain(&e))?).await
     }
 

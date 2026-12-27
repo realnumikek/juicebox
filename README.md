@@ -10,6 +10,25 @@ sharing. You run the server, so nobody else has your conversations.
 
 ## Set up the server
 
+### 1. Let people sign in with Discord
+
+Discord only tells the server who someone is. Your invites decide who gets in.
+
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and pick an application,
+   or create one. Its name and picture are what people see when they approve.
+2. Under **OAuth2**, add this redirect exactly as it is, and save:
+
+   ```text
+   http://127.0.0.1:47613/callback
+   ```
+
+3. Copy the **Application ID** from **General Information**. That is all the server needs. It isn't secret, and
+   there is no client secret to look after.
+
+You can skip this. People then choose a username and password instead.
+
+### 2. Install it on a VPS
+
 You need a Linux VPS with a public IP address and systemd (Debian, Ubuntu, Fedora and most others). The
 smallest one any provider sells is enough, since the server itself uses around 10 MB of memory. Bandwidth
 matters more: every shared screen is sent to each viewer, at up to 10 Mbit/s per viewer.
@@ -24,7 +43,7 @@ matters more: every shared screen is sent to each viewer, at up to 10 Mbit/s per
 
    ```sh
    tar xzf juicebox-server-linux-x86_64.tar.gz
-   sudo sh juicebox-server/install.sh
+   sudo sh juicebox-server/install.sh --discord APPLICATION_ID
    ```
 
 3. If your provider has its own firewall (Hetzner, AWS, Oracle and others), open port **7700 for both TCP
@@ -49,7 +68,8 @@ certificate. People can continue with *More info*, then *Run anyway*.
 | Update | Unpack the new archive and run `sudo sh juicebox-server/install.sh` again |
 | See what it is doing | `journalctl -u juicebox -f` |
 | Change settings | Edit `/etc/juicebox/juicebox.toml`, then `systemctl restart juicebox` |
-| Reset a password, even the owner's | `sudo -u juicebox juicebox-server -c /etc/juicebox/juicebox.toml reset-password NAME` |
+| Let someone in who lost their Discord account | `sudo -u juicebox juicebox-server -c /etc/juicebox/juicebox.toml link-discord NAME NEW_DISCORD_ID` |
+| Reset a password, if you don't use Discord | `sudo -u juicebox juicebox-server -c /etc/juicebox/juicebox.toml reset-password NAME` |
 
 Restarting takes about a second. Apps reconnect on their own, calls included, and messages written in the
 meantime are sent afterwards.
@@ -64,7 +84,11 @@ with a new link.
 - All traffic is encrypted: TLS 1.3 for chat and files, DTLS-SRTP for calls.
 - A join link contains the fingerprint of your server's certificate. The app talks to that exact server and
   refuses any other.
-- Passwords are stored as Argon2id hashes. Direct messages are hidden from everyone else, admins included.
+- With Discord sign-in, the server learns each person's Discord name, ID and picture. It can't read their
+  Discord messages or see their servers, and Discord never sees anything said here. Each sign-in is tied to
+  your server's certificate, so another server can't reuse it to get into yours.
+- Without Discord, passwords are stored as Argon2id hashes.
+- Direct messages are hidden from everyone else, admins included.
 - It is **not end-to-end encrypted**. Whoever controls the VPS could read messages and listen to calls.
 - Friends see each other's names, but never each other's IP addresses. All traffic goes through the server.
 
@@ -131,4 +155,5 @@ cd app; npm test; npx tauri build --debug --no-bundle; cargo build -p juicebox-s
 ```
 
 Opens two copies of the app and has them chat, call and share a screen, including a server restart in the
-middle. Set `E2E_WSL` to the name of a WSL distribution to run the Linux server in it instead.
+middle. With `E2E_DISCORD=1` they sign in with a stand-in for Discord. Set `E2E_WSL` to the name of a WSL
+distribution to run the Linux server in it instead.

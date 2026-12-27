@@ -18,6 +18,12 @@ pub struct Config {
     pub max_storage_gb: u64,
     /// Daily database backups to keep. 0 turns them off.
     pub backups: usize,
+    /// The "Application ID" from Discord's Developer Portal. It isn't secret. With it, people sign in
+    /// with Discord. Without it, they choose a username and password.
+    pub discord_client_id: String,
+    /// Where Discord is. Only the tests change this.
+    pub discord_api: String,
+    pub discord_cdn: String,
 }
 
 impl Default for Config {
@@ -29,6 +35,9 @@ impl Default for Config {
             max_upload_mb: 100,
             max_storage_gb: 10,
             backups: 7,
+            discord_client_id: String::new(),
+            discord_api: "https://discord.com/api/v10".into(),
+            discord_cdn: "https://cdn.discordapp.com".into(),
         }
     }
 }

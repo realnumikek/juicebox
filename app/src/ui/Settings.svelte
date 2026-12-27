@@ -132,12 +132,14 @@
           <label class="field"><span>Name</span><input class="input" bind:value={name} maxlength="32" required /></label>
           <button class="button primary">Save</button>
         </form>
+        {#if !chat.discord}
         <form onsubmit={changePassword}>
           <h3>Change password</h3>
           <label class="field"><span>Current password</span><input class="input" type="password" bind:value={oldPassword} autocomplete="current-password" required /></label>
           <label class="field"><span>New password</span><input class="input" type="password" bind:value={newPassword} minlength="8" autocomplete="new-password" required /></label>
           <button class="button">Change password</button>
         </form>
+        {/if}
       {:else if page === 'sound'}
         <label class="field">
           <span>Microphone</span>
@@ -203,7 +205,7 @@
           <button class="button primary">Save</button>
         </form>
         <p class="hint">
-          To make someone an admin, reset their password or remove them, click their seat at the top of the window. To
+          To make someone an admin{chat.discord ? '' : ', reset their password'} or remove them, click their seat at the top of the window. To
           add people, click an empty seat.
         </p>
       {/if}

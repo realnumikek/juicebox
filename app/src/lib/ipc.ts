@@ -14,6 +14,8 @@ export interface LinkInfo {
   name: string
   host: string
   has_invite: boolean
+  /** Set if people sign in with Discord on this server. */
+  discord: string | null
 }
 
 export interface PickedFile {
@@ -43,6 +45,9 @@ export const register = (link: string, username: string, password: string, name:
   invoke<void>('register', { link, username, password, name })
 export const login = (link: string, username: string, password: string) =>
   invoke<void>('login', { link, username, password })
+/** Opens the browser and resolves once the person is signed in. */
+export const discordSignIn = (link: string) => invoke<void>('discord_sign_in', { link })
+export const cancelDiscord = () => invoke<void>('cancel_discord')
 export const logout = () => invoke<void>('logout')
 
 export const connect = (handler: (event: ConnectionEvent) => void) =>

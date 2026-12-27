@@ -1,9 +1,21 @@
 //! Real clients against a real server, over real TLS connections.
 
-use std::time::Duration;
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
+use axum::{
+    Form, Json, Router,
+    http::{HeaderMap, StatusCode},
+    routing::{get, post},
+};
 use juicebox_net::{Api, ConnEvent, Connection, Upload};
-use juicebox_proto::*;
+use juicebox_proto::{
+    discord::{self, DiscordBody},
+    *,
+};
 use juicebox_server::{Server, config::Config};
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
@@ -20,6 +32,17 @@ impl Host {
         let dir = tempfile::tempdir().unwrap();
         let server = Server::start(Self::config(&dir, 0)).await.unwrap();
         Self { dir, server }
+    }
+
+    async fn start_with(discord: &Discord) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let config = Config {
+            discord_client_id: APPLICATION.into(),
+            discord_api: format!("{}/api", discord.base),
+            discord_cdn: format!("{}/cdn", discord.base),
+            ..Self::config(&dir, 0)
+        };
+        Self { server: Server::start(config).await.unwrap(), dir }
     }
 
     fn config(dir: &tempfile::TempDir, port: u16) -> Config {
@@ -171,6 +194,176 @@ impl Client {
     async fn status_of(&self, file: &str) -> u16 {
         self.api.download(&self.token, file, None).await.unwrap().status().as_u16()
     }
+}
+
+const APPLICATION: &str = "139444103933014847";
+
+/// Stands in for Discord and is just as strict: codes work once, only for the application and
+/// address they were made for, and only with the right verifier.
+#[derive(Clone)]
+struct Discord {
+    base: String,
+    codes: Arc<Mutex<HashMap<String, (String, &'static str)>>>,
+}
+
+const PICTURE: &[u8] = b"\x89PNG\r\n\x1a\n(not really)";
+
+impl Discord {
+    async fn start() -> Self {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let discord = Self { base, codes: Arc::default() };
+        let codes = discord.codes.clone();
+        let token = move |Form(form): Form<HashMap<String, String>>| async move {
+            let refuse = |error: &str| (StatusCode::BAD_REQUEST, Json(json!({ "error": error })));
+            if form["client_id"] != APPLICATION || form["grant_type"] != "authorization_code" {
+                return refuse("invalid_client");
+            }
+            let Some((challenge, account)) = codes.lock().unwrap().remove(&form["code"]) else {
+                return refuse("invalid_grant");
+            };
+            if form["redirect_uri"] != "http://127.0.0.1:47613/callback"
+                || discord::challenge(&form["code_verifier"]) != challenge
+            {
+                return refuse("invalid_grant");
+            }
+            (StatusCode::OK, Json(json!({ "access_token": account, "token_type": "Bearer" })))
+        };
+        let me = |headers: HeaderMap| async move {
+            let account =
+                headers["authorization"].to_str().unwrap().strip_prefix("Bearer ").unwrap().to_owned();
+            let id = 200_000_000_000_000_000u64 + account.len() as u64;
+            Json(json!({
+                "id": id.to_string(), "username": account, "global_name": format!("{account} Ågren 🍊"),
+                "avatar": (account == "alice").then_some("a_0123abcd"),
+            }))
+        };
+        let router = Router::new()
+            .route("/api/oauth2/token", post(token))
+            .route("/api/users/@me", get(me))
+            .route("/cdn/avatars/{id}/{file}", get(|| async { PICTURE }));
+        tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        discord
+    }
+
+    /// What the browser brings back after `account` approved a sign-in with this challenge.
+    fn approve(&self, account: &'static str, challenge: String) -> String {
+        let code = format!("code-{}", self.codes.lock().unwrap().len() + rand::random::<u32>() as usize);
+        self.codes.lock().unwrap().insert(code.clone(), (challenge, account));
+        code
+    }
+
+    /// Everything the app does for one press of the button.
+    fn sign_in(&self, host: &Host, account: &'static str, invite: &str) -> DiscordBody {
+        let seed = format!("seed for {account}");
+        let verifier = discord::verifier(&seed, &host.server.fingerprint);
+        DiscordBody {
+            code: self.approve(account, discord::challenge(&verifier)),
+            seed,
+            invite: invite.into(),
+        }
+    }
+}
+
+#[tokio::test]
+async fn discord_replaces_passwords_completely() {
+    let discord = Discord::start().await;
+    let host = Host::start_with(&discord).await;
+    let api = host.api();
+    assert_eq!(api.info().await.unwrap().discord.as_deref(), Some(APPLICATION));
+
+    // The first link makes an owner, whose name and picture come from Discord.
+    let link = host.server.owner_link().await.unwrap().unwrap();
+    let session = api.discord(&discord.sign_in(&host, "alice", &link.invite)).await.unwrap();
+    assert_eq!(session.username, "alice");
+    let mut alice = Client::connect(host.api(), session.clone()).await;
+    assert_eq!(alice.ready["discord"], true);
+    let mut me = alice.ready["users"][0].clone();
+    assert_eq!((me["role"].as_str(), me["name"].as_str()), (Some("owner"), Some("alice Ågren 🍊")));
+    if me["avatar"].is_null() {
+        me = alice.event("user").await["user"].clone();
+    }
+    let picture = api.download(&alice.token, me["avatar"].as_str().unwrap(), None).await.unwrap();
+    assert_eq!(picture.bytes().await.unwrap(), PICTURE);
+
+    // A second PC needs no invite and gets the same account.
+    let again = api.discord(&discord.sign_in(&host, "alice", "")).await.unwrap();
+    assert_eq!(again.user, session.user);
+
+    let register = RegisterBody {
+        invite: "x".into(),
+        username: "mallory".into(),
+        password: "password123".into(),
+        name: String::new(),
+    };
+    assert_eq!(api.register(&register).await.unwrap_err().code, ErrorCode::Forbidden);
+    let login = LoginBody { username: "alice".into(), password: String::new() };
+    assert_eq!(api.login(&login).await.unwrap_err().code, ErrorCode::Forbidden);
+    let change = json!({"op": "change_password", "old": "", "new": "password123"});
+    assert_eq!(alice.code(change).await, ErrorCode::BadRequest);
+}
+
+#[tokio::test]
+async fn a_discord_account_alone_opens_nothing() {
+    let discord = Discord::start().await;
+    let host = Host::start_with(&discord).await;
+    let api = host.api();
+    let link = host.server.owner_link().await.unwrap().unwrap();
+    let session = api.discord(&discord.sign_in(&host, "alice", &link.invite)).await.unwrap();
+    let mut alice = Client::connect(host.api(), session).await;
+
+    for invite in ["", "wrong", &link.invite] {
+        let error = api.discord(&discord.sign_in(&host, "bob", invite)).await.unwrap_err();
+        assert_eq!(error.code, ErrorCode::Forbidden, "with invite {invite:?}");
+    }
+    let invite = alice.ok(json!({"op": "create_invite"})).await["code"].as_str().unwrap().to_owned();
+    // Members don't use up invites by signing in with a link that has one.
+    api.discord(&discord.sign_in(&host, "alice", &invite)).await.unwrap();
+    let bob = api.discord(&discord.sign_in(&host, "bob", &invite)).await.unwrap();
+    let error = api.discord(&discord.sign_in(&host, "charlie", &invite)).await.unwrap_err();
+    assert_eq!(error.code, ErrorCode::Forbidden, "invites work once");
+
+    // Whoever is removed stays out until they are invited again, and then gets their account back.
+    alice.ok(json!({"op": "remove_member", "user": bob.user})).await;
+    let error = api.discord(&discord.sign_in(&host, "bob", "")).await.unwrap_err();
+    assert_eq!(error.code, ErrorCode::Forbidden);
+    let invite = alice.ok(json!({"op": "create_invite"})).await["code"].as_str().unwrap().to_owned();
+    let back = api.discord(&discord.sign_in(&host, "bob", &invite)).await.unwrap();
+    assert_eq!(back.user, bob.user);
+}
+
+#[tokio::test]
+async fn discord_codes_cannot_be_reused_or_carried_to_another_server() {
+    let discord = Discord::start().await;
+    let host = Host::start_with(&discord).await;
+    let other = Host::start_with(&discord).await;
+    let link = host.server.owner_link().await.unwrap().unwrap();
+    let used = discord.sign_in(&host, "alice", &link.invite);
+    host.api().discord(&used).await.unwrap();
+    assert_eq!(host.api().discord(&used).await.unwrap_err().code, ErrorCode::Unauthorized, "a second time");
+
+    // Alice signs in to `other`, whose owner passes everything on to `host`, where she is the owner.
+    let stolen = discord.sign_in(&other, "alice", "");
+    assert_eq!(host.api().discord(&stolen).await.unwrap_err().code, ErrorCode::Unauthorized);
+
+    let mut guessed = discord.sign_in(&host, "alice", "");
+    guessed.seed = "wrong".into();
+    assert_eq!(host.api().discord(&guessed).await.unwrap_err().code, ErrorCode::Unauthorized);
+}
+
+#[tokio::test]
+async fn discord_being_down_or_off_is_explained() {
+    let discord = Discord { base: "http://127.0.0.1:9".into(), codes: Arc::default() };
+    let host = Host::start_with(&discord).await;
+    let error = host.api().discord(&discord.sign_in(&host, "alice", "x")).await.unwrap_err();
+    assert!(error.msg.contains("can't reach Discord"), "{error}");
+
+    let host = Host::start().await;
+    assert_eq!(host.api().info().await.unwrap().discord, None);
+    let error = host.api().discord(&discord.sign_in(&host, "alice", "x")).await.unwrap_err();
+    assert_eq!(error.code, ErrorCode::BadRequest);
+    let config = Config { discord_client_id: "not a number".into(), ..Host::config(&host.dir, 0) };
+    assert!(Server::start(config).await.is_err());
 }
 
 #[tokio::test]

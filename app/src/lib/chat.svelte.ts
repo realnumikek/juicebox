@@ -75,6 +75,8 @@ class Chat {
 
   serverName = $state('')
   maxUpload = $state(0)
+  /** Signed in with Discord, so there is no password to manage. */
+  discord = $state(false)
   me = $state(0)
   users = $state<Record<number, User>>({})
   channels = $state<Record<number, Channel>>({})
@@ -197,6 +199,7 @@ class Chat {
       case 'ready':
         this.serverName = event.server_name
         this.maxUpload = event.max_upload
+        this.discord = event.discord
         this.me = event.me
         this.users = Object.fromEntries(event.users.map((u) => [u.id, u]))
         this.channels = Object.fromEntries(event.channels.map((c) => [c.id, c]))

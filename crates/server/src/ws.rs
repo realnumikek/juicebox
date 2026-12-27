@@ -121,6 +121,7 @@ impl Client {
             reads,
             voice: self.app.hub.voice(),
             max_upload: self.app.config.max_upload(),
+            discord: self.app.discord.is_some(),
         })
     }
 
@@ -339,6 +340,9 @@ impl Client {
                     .await?;
                 app.hub.update_user(changed);
                 ok()
+            }
+            Request::ResetPassword { .. } | Request::ChangePassword { .. } if app.discord.is_some() => {
+                invalid("People sign in with Discord here, so there are no passwords.")
             }
             Request::ResetPassword { user } => {
                 let password = auth::random_code(12);

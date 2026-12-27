@@ -46,7 +46,8 @@ fn token_hash(token: &str) -> Vec<u8> {
 }
 
 /// Schema versions, applied in order. Only ever append to this list.
-const MIGRATIONS: &[&str] = &[r#"
+const MIGRATIONS: &[&str] = &[
+    r#"
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 
 CREATE TABLE users (
@@ -148,7 +149,12 @@ INSERT INTO settings VALUES ('name', 'Juicebox');
 INSERT INTO channels (kind, name, position, created_at) VALUES
     (0, 'general', 0, unixepoch() * 1000),
     (1, 'Lounge', 1, unixepoch() * 1000);
-"#];
+"#,
+    r#"
+ALTER TABLE users ADD COLUMN discord_id TEXT;
+CREATE UNIQUE INDEX users_discord ON users(discord_id) WHERE discord_id IS NOT NULL;
+"#,
+];
 
 /// Cheap to clone. Every call runs on tokio's blocking pool, so SQLite never stalls the network.
 #[derive(Clone)]
@@ -269,13 +275,8 @@ pub fn has_users(tx: &Connection) -> DbResult<bool> {
     Ok(tx.query_row("SELECT EXISTS (SELECT 1 FROM users)", [], |r| r.get(0))?)
 }
 
-pub fn register(
-    tx: &Connection,
-    invite: &str,
-    username: &str,
-    name: &str,
-    pass_hash: &str,
-) -> DbResult<User> {
+/// Uses up an invite. Returns the role it gives and the seat to take.
+fn claim_seat(tx: &Connection, invite: &str) -> DbResult<(Role, u8)> {
     let owner: Option<bool> = tx
         .query_row(
             "SELECT owner FROM invites WHERE code = ?1 AND expires_at > ?2",
@@ -293,15 +294,39 @@ pub fn register(
     let Some(seat) = (0..MAX_MEMBERS as u8).find(|seat| !taken.contains(seat)) else {
         return fail(ErrorCode::Full, "This server is full. It holds 10 people.");
     };
-    let taken: bool =
-        tx.query_row("SELECT EXISTS (SELECT 1 FROM users WHERE username = ?1)", [username], |r| r.get(0))?;
-    if taken {
+    tx.execute("DELETE FROM invites WHERE code = ?1", [invite])?;
+    Ok((if owner { Role::Owner } else { Role::Member }, seat))
+}
+
+fn username_taken(tx: &Connection, username: &str) -> DbResult<bool> {
+    Ok(tx.query_row("SELECT EXISTS (SELECT 1 FROM users WHERE username = ?1)", [username], |r| r.get(0))?)
+}
+
+pub fn register(
+    tx: &Connection,
+    invite: &str,
+    username: &str,
+    name: &str,
+    pass_hash: &str,
+) -> DbResult<User> {
+    let (role, seat) = claim_seat(tx, invite)?;
+    if username_taken(tx, username)? {
         return fail(ErrorCode::Conflict, "That username is taken.");
     }
-    tx.execute("DELETE FROM invites WHERE code = ?1", [invite])?;
+    add_user(tx, username, name, pass_hash, role, seat)
+}
+
+fn add_user(
+    tx: &Connection,
+    username: &str,
+    name: &str,
+    pass_hash: &str,
+    role: Role,
+    seat: u8,
+) -> DbResult<User> {
     tx.execute(
         "INSERT INTO users (username, name, pass_hash, role, seat, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-        params![username, name, pass_hash, if owner { 2 } else { 0 }, seat, now_ms()],
+        params![username, name, pass_hash, role as i64, seat, now_ms()],
     )?;
     let id = tx.last_insert_rowid();
     // Someone new shouldn't face a wall of unread channels.
@@ -311,6 +336,66 @@ pub fn register(
          WHERE channel_id IN (SELECT id FROM channels WHERE dm_a IS NULL) GROUP BY channel_id",
         [id],
     )?;
+    user(tx, id)
+}
+
+/// The active member with this Discord account.
+pub fn discord_user(tx: &Connection, discord_id: &str) -> DbResult<Option<User>> {
+    let sql = format!("SELECT {USER_COLUMNS} FROM users WHERE discord_id = ?1 AND removed = 0");
+    Ok(tx.prepare_cached(&sql)?.query_row([discord_id], user_from).optional()?)
+}
+
+/// Lets a Discord account in with an invite. Someone who was removed earlier gets their old account
+/// back, so that their messages are theirs again.
+pub fn join_with_discord(
+    tx: &Connection,
+    invite: &str,
+    discord_id: &str,
+    username: &str,
+    name: &str,
+) -> DbResult<User> {
+    let (role, seat) = claim_seat(tx, invite)?;
+    let before: Option<UserId> =
+        tx.query_row("SELECT id FROM users WHERE discord_id = ?1", [discord_id], |r| r.get(0)).optional()?;
+    if let Some(id) = before {
+        tx.execute(
+            "UPDATE users SET removed = 0, role = ?2, seat = ?3 WHERE id = ?1",
+            params![id, role as i64, seat],
+        )?;
+        return user(tx, id);
+    }
+    // Discord allows longer names, and someone may have the same one here already.
+    let base: String = username.chars().take(17).collect();
+    let mut free = username.to_owned();
+    let mut n = 2;
+    while username_taken(tx, &free)? {
+        free = format!("{base}{n}");
+        n += 1;
+    }
+    // Not a valid hash, so no password ever matches it.
+    let user = add_user(tx, &free, name, "", role, seat)?;
+    link_discord(tx, user.id, discord_id)?;
+    Ok(user)
+}
+
+/// Ties an existing account to a Discord account.
+pub fn link_discord(tx: &Connection, id: UserId, discord_id: &str) -> DbResult<()> {
+    let other: bool = tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM users WHERE discord_id = ?1 AND id <> ?2)",
+        params![discord_id, id],
+        |r| r.get(0),
+    )?;
+    if other {
+        return fail(ErrorCode::Conflict, "That Discord account already belongs to someone else here.");
+    }
+    tx.execute("UPDATE users SET discord_id = ?2 WHERE id = ?1", params![id, discord_id])?;
+    Ok(())
+}
+
+/// Sets a picture for someone who doesn't have one yet.
+pub fn first_avatar(tx: &Connection, id: UserId, file: &Attachment) -> DbResult<User> {
+    add_file(tx, id, file)?;
+    tx.execute("UPDATE users SET avatar = ?2 WHERE id = ?1 AND avatar IS NULL", params![id, file.id])?;
     user(tx, id)
 }
 

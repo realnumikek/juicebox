@@ -86,7 +86,7 @@
     {/if}
     {#if password}
       <p class="password">New password: <b class="selectable">{password}</b><br />Send it to {user.name}. It won't be shown again.</p>
-    {:else}
+    {:else if !chat.discord}
       <button onclick={reset}><Icon name="edit" />Reset password</button>
     {/if}
     <button class="danger" onclick={remove}>

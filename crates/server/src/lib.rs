@@ -21,6 +21,7 @@ use tokio::task::{JoinHandle, JoinSet};
 pub mod auth;
 pub mod config;
 pub mod db;
+pub mod discord;
 mod http;
 mod hub;
 mod media;
@@ -31,6 +32,7 @@ mod ws;
 use auth::Limiter;
 use config::Config;
 use db::Db;
+use discord::Discord;
 use hub::Hub;
 use media::{Media, MediaEvent};
 
@@ -46,6 +48,8 @@ pub struct AppState {
     db: Db,
     hub: Hub,
     media: Media,
+    discord: Option<Discord>,
+    fingerprint: [u8; 32],
     sign_ins: Limiter<IpAddr>,
     messages: Limiter<UserId>,
     uploads: Limiter<UserId>,
@@ -90,6 +94,7 @@ impl Server {
     pub async fn start(config: Config) -> Result<Self> {
         let db = open_data(&config)?;
         let identity = tls::load_or_create(&config.data_dir)?;
+        let discord = Discord::new(&config)?;
         let (listener, udp) = bind(config.port)?;
         let port = listener.local_addr()?.port();
 
@@ -101,6 +106,8 @@ impl Server {
             db,
             hub,
             media,
+            discord,
+            fingerprint: identity.fingerprint,
             sign_ins: Limiter::new(10, 0.2),
             messages: Limiter::new(15, 3.0),
             // Every file counts twice: once for asking, once for sending.

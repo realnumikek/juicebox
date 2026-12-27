@@ -65,7 +65,7 @@ impl State {
             .ok_or_else(|| ApiError::new(ErrorCode::Unauthorized, "You're not signed in."))
     }
 
-    fn sign_in(&self, api: Api, mut link: JoinLink, username: String, session: Session) -> Answer<()> {
+    pub fn sign_in(&self, api: Api, mut link: JoinLink, username: String, session: Session) -> Answer<()> {
         link.invite.clear();
         let saved = Saved { link: link.to_string(), username: username.clone() };
         let json = serde_json::to_vec_pretty(&saved).map_err(|_| internal("Couldn't save your account."))?;
@@ -88,7 +88,7 @@ impl State {
     }
 }
 
-fn parse(link: &str) -> Answer<JoinLink> {
+pub fn parse(link: &str) -> Answer<JoinLink> {
     link.parse().map_err(|error| ApiError::new(ErrorCode::BadRequest, format!("{error}.")))
 }
 

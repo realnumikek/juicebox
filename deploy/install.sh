@@ -1,13 +1,29 @@
 #!/bin/sh
 # Installs or updates the Juicebox server on a Linux machine with systemd.
 #
-#   sudo sh install.sh
+#   sudo sh install.sh --discord APPLICATION_ID
+#
+# With --discord, people sign in with Discord. Without it, they choose a username and password.
 #
 # Running it again with a newer juicebox-server next to it updates the server. Your settings
 # (/etc/juicebox/juicebox.toml) and data (/var/lib/juicebox) are never touched.
 set -eu
 
 fail() { echo "Error: $*" >&2; exit 1; }
+
+discord=
+while [ $# -gt 0 ]; do
+    case $1 in
+        --discord)
+            discord=${2:-}
+            case $discord in
+                *[!0-9]* | "") fail "--discord needs the Application ID from Discord's Developer Portal, a long number" ;;
+            esac
+            shift 2
+            ;;
+        *) fail "unknown option: $1" ;;
+    esac
+done
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 [ "$(id -u)" = 0 ] || fail "run this as root: sudo sh install.sh"
@@ -49,7 +65,18 @@ max_storage_gb = 10
 
 # Daily database backups to keep in data_dir/backups.
 backups = 7
+
+# The Application ID from Discord's Developer Portal. It isn't secret. With it, people sign in with
+# Discord. Leave it empty to use usernames and passwords instead.
+discord_client_id = ""
 TOML
+fi
+if [ -n "$discord" ]; then
+    if grep -q '^discord_client_id *=' /etc/juicebox/juicebox.toml; then
+        sed -i "s/^discord_client_id *=.*/discord_client_id = \"$discord\"/" /etc/juicebox/juicebox.toml
+    else
+        printf '\ndiscord_client_id = "%s"\n' "$discord" >> /etc/juicebox/juicebox.toml
+    fi
 fi
 chmod 644 /etc/juicebox/juicebox.toml
 port=$(sed -n 's/^port *= *\([0-9]*\).*/\1/p' /etc/juicebox/juicebox.toml)

@@ -12,6 +12,7 @@ use tauri::{
 };
 
 mod account;
+mod discord;
 mod files;
 mod session;
 mod system;
@@ -26,6 +27,8 @@ pub struct State {
     config_dir: PathBuf,
     account: Mutex<Option<Account>>,
     connection: Mutex<Option<Connection>>,
+    /// Dropping this cancels a Discord sign-in that is waiting for the browser.
+    discord: Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
     picked: Picked,
     cache: Cache,
     /// Whether closing the window keeps the app running in the tray.
@@ -73,6 +76,8 @@ fn main() {
             account::check_link,
             account::register,
             account::login,
+            discord::discord_sign_in,
+            discord::cancel_discord,
             account::logout,
             session::connect,
             session::send,
@@ -101,6 +106,7 @@ fn main() {
                 account: Mutex::new(account::load(&config_dir, profile.as_deref())),
                 config_dir,
                 connection: Mutex::default(),
+                discord: Mutex::default(),
                 picked: Picked::default(),
                 cache: Cache::open(cache_dir.join("files")),
                 close_to_tray: Mutex::new(true),
