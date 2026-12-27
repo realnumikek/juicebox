@@ -1,6 +1,6 @@
 <img src="app/src-tauri/icons/juicebox.svg" width="96" alt="">
 
-# Juicebox
+# juicebox
 
 A private place for up to ten friends: text channels, direct messages, files, voice calls and screen
 sharing. You run the server, so nobody else has your conversations.
@@ -55,7 +55,7 @@ If the link shows a private address such as `10.0.0.4`, replace that part with t
 
 ## Invite people
 
-Give everyone the installer, `Juicebox_…_x64-setup.exe`. Then click an empty seat at the top of the window
+Give everyone the installer, `juicebox_…_x64-setup.exe`. Then click an empty seat at the top of the window
 and copy a link. Each link works for one person and lasts seven days.
 
 Windows shows a "Windows protected your PC" warning for the installer, because it isn't signed with a paid
@@ -132,6 +132,18 @@ cd app; npx tauri dev
 To talk to yourself, start a second copy of the app with `juicebox.exe --profile two`. Each profile has its
 own account.
 
+### See every screen
+
+```powershell
+cd app; npm run demo
+```
+
+Opens a window with a list of every screen and menu of the app, filled with made-up people and messages. It
+runs the real interface, so changes in `app/src` show up at once. No server is needed. To get a single
+`juicebox-demo.exe` in `release\` instead, run `powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -DemoOnly`.
+
+New screens go into `app/demo/scenes.ts`.
+
 | Folder | What's inside |
 | --- | --- |
 | `crates/proto` | Messages between app and server, and join links |
@@ -139,7 +151,8 @@ own account.
 | `crates/net` | The app's networking: certificate pinning, reconnecting, file transfer |
 | `app/src-tauri` | The desktop app's Rust side |
 | `app/src` | The interface (Svelte) |
-| `app/src-tauri/icons` | The logo. After changing it, run `node scripts/icons.mjs` |
+| `app/demo` | The demo: a pretend server, and the list of screens |
+| `app/src-tauri/icons` | The logo, drawn by `node scripts/draw-icon.mjs`. Then run `node scripts/icons.mjs` |
 
 ### Tests
 
@@ -157,3 +170,10 @@ cd app; npm test; npx tauri build --debug --no-bundle; cargo build -p juicebox-s
 Opens two copies of the app and has them chat, call and share a screen, including a server restart in the
 middle. With `E2E_DISCORD=1` they sign in with a stand-in for Discord. Set `E2E_WSL` to the name of a WSL
 distribution to run the Linux server in it instead.
+
+```powershell
+cd app; npm run demo:build-web; npm run demo:check
+```
+
+Opens every screen of the demo in both themes and makes sure that it shows what it should, without errors. Set
+`DEMO_OUT` to a folder to get a picture of each.

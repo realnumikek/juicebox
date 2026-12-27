@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { chat } from '../lib/chat.svelte'
+  import { intro } from '../lib/intro'
   import * as ipc from '../lib/ipc'
   import { voice } from '../lib/voice.svelte'
   import CallPanel from './CallPanel.svelte'
@@ -13,6 +15,16 @@
   import Sidebar from './Sidebar.svelte'
   import Slice from './Slice.svelte'
   import Stage from './Stage.svelte'
+
+  /** `opening`: the app was just started, rather than somebody just having joined. */
+  let { opening }: { opening: boolean } = $props()
+
+  let rippling = $state(untrack(() => opening))
+  $effect(() => {
+    const timer = setTimeout(() => (rippling = false), intro.ms)
+    return () => clearTimeout(timer)
+  })
+  const ready = $derived(chat.loaded && !rippling)
 
   let dialog = $state<'settings' | 'invites' | 'search' | null>(null)
   let now = $state(Date.now())
@@ -34,7 +46,7 @@
     const key = event.key.toLowerCase()
     if ((event.ctrlKey && key === 'f') || (event.ctrlKey && key === 'k')) {
       event.preventDefault()
-      if (chat.loaded) dialog = 'search'
+      if (ready) dialog = 'search'
     } else if (event.ctrlKey && event.shiftKey && key === 'm') {
       event.preventDefault()
       voice.toggleMute()
@@ -55,10 +67,10 @@
 
 <div class="shell">
   <header>
-    <h1 title={chat.serverName}><Logo /><span>{chat.serverName || 'Juicebox'}</span></h1>
-    {#if chat.loaded}<Seats oninvite={() => (dialog = 'invites')} />{/if}
+    <h1 title="juicebox"><Logo /><span>juicebox</span></h1>
+    {#if ready}<Seats oninvite={() => (dialog = 'invites')} />{/if}
     <div class="actions">
-      <button class="icon-button" title="Search (Ctrl+F)" aria-label="Search" disabled={!chat.loaded} onclick={() => (dialog = 'search')}>
+      <button class="icon-button" title="Search (Ctrl+F)" aria-label="Search" disabled={!ready} onclick={() => (dialog = 'search')}>
         <Icon name="search" />
       </button>
       <button class="icon-button" title="Settings" aria-label="Settings" onclick={() => (dialog = 'settings')}>
@@ -67,7 +79,7 @@
     </div>
   </header>
 
-  {#if chat.loaded}
+  {#if ready}
     <aside>
       <Sidebar />
       {#if voice.channel}<CallPanel />{/if}
@@ -134,6 +146,15 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+  /* Ten seats and the name don't fit next to each other here. The seats matter more. */
+  @media (max-width: 760px) {
+    header {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    header:has(:global(ul)) h1 span {
+      display: none;
+    }
   }
   .actions {
     grid-column: 3;

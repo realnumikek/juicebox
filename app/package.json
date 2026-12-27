@@ -9,7 +9,12 @@
     "check": "svelte-check --fail-on-warnings",
     "test": "vitest run",
     "tauri": "tauri",
-    "e2e": "node e2e/run.mjs"
+    "e2e": "node e2e/run.mjs",
+    "demo": "cd demo && tauri dev",
+    "demo:web": "vite --config demo/vite.config.ts",
+    "demo:build-web": "svelte-check --fail-on-warnings && vite build --config demo/vite.config.ts",
+    "demo:build": "cd demo && tauri build --no-bundle",
+    "demo:check": "node demo/check.mjs"
   },
   "devDependencies": {
     "@sveltejs/ts-content-mapper": "^0.2.2",

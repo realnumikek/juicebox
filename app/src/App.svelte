@@ -7,6 +7,11 @@
 
   watchSettings()
   chat.start().catch(toastError)
+
+  let opening = $state(true)
+  $effect(() => {
+    if (chat.phase === 'signed-out') opening = false
+  })
 </script>
 
 <!-- The browser's own menu only makes sense where there is text to copy or edit. -->
@@ -20,7 +25,7 @@
 {#if chat.phase === 'signed-out'}
   <Join />
 {:else if chat.phase === 'signed-in'}
-  <Shell />
+  <Shell {opening} />
 {/if}
 
 <div class="toasts" role="status">

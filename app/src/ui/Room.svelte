@@ -59,6 +59,7 @@
         const divider = list.querySelector('.unread')
         if (divider) divider.scrollIntoView({ block: 'center' })
         else list.scrollTop = list.scrollHeight
+        size = measure(list)
         onscroll()
       } else if (pinned) list.scrollTop = list.scrollHeight
       else if (anchor) {
@@ -68,20 +69,34 @@
     })
   })
 
+  function toEnd(target: HTMLElement) {
+    target.scrollTop = target.scrollHeight
+    // A message being edited is more important than the newest one.
+    target.querySelector('textarea')?.scrollIntoView({ block: 'nearest' })
+  }
+
   // Pictures loading, the window resizing and the composer growing must not push the end out of view.
   $effect(() => {
     if (!list || !content) return
     const target = list
     const observer = new ResizeObserver(() => {
-      if (pinned) target.scrollTop = target.scrollHeight
+      if (pinned) toEnd(target)
     })
     observer.observe(content)
     observer.observe(target)
     return () => observer.disconnect()
   })
 
+  const measure = (element: HTMLElement) => `${element.clientHeight}/${element.scrollHeight}`
+  let size = ''
+
   function onscroll() {
     if (!list) return
+    // A shared screen opening or a picture loading also moves the end out of view. That is not
+    // somebody scrolling up, so stay with the newest message.
+    const resized = size !== measure(list)
+    size = measure(list)
+    if (pinned && resized) toEnd(list)
     const below = list.scrollHeight - list.scrollTop - list.clientHeight
     pinned = room.atEnd && below < 48
     if (list.scrollTop < 700) void chat.loadOlder(channel.id)
@@ -195,11 +210,18 @@
     padding: 0 20px;
     border-bottom: 1px solid var(--line);
   }
+  header h2,
   header p {
     overflow: hidden;
-    margin-left: 6px;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+  header h2 {
+    flex: none;
+    max-width: 70%;
+  }
+  header p {
+    margin-left: 6px;
   }
   .list {
     flex: 1;
@@ -262,6 +284,7 @@
     position: absolute;
     top: -46px;
     right: 24px;
+    background: var(--panel);
   }
   .typing {
     height: 24px;

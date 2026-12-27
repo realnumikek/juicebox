@@ -6,3 +6,5 @@ dist/
 # Local-only: points build output outside OneDrive (see README, "Building").
 .cargo/config.toml
 app/src-tauri/gen/
+app/demo/dist/
+app/demo/src-tauri/gen/

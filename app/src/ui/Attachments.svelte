@@ -161,7 +161,11 @@
     gap: 16px;
     cursor: default;
   }
+  /* The backdrop is dark in both themes. */
   footer .button {
-    color: var(--text);
+    color: #fff;
+  }
+  footer .button:hover {
+    color: var(--juice);
   }
 </style>

@@ -48,7 +48,7 @@ install -m 644 "$here/juicebox.service" /etc/systemd/system/juicebox.service
 mkdir -p /etc/juicebox
 if [ ! -f /etc/juicebox/juicebox.toml ]; then
     cat > /etc/juicebox/juicebox.toml <<'TOML'
-# Juicebox server settings. Restart after changing them: systemctl restart juicebox
+# juicebox server settings. Restart after changing them: systemctl restart juicebox
 
 # TCP for chat and files, UDP for voice and screen sharing. Both use this number.
 port = 7700

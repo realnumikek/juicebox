@@ -1,5 +1,5 @@
 [Unit]
-Description=Juicebox chat server
+Description=juicebox chat server
 Documentation=man:systemd.service(5)
 Wants=network-online.target
 After=network-online.target

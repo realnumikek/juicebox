@@ -105,9 +105,6 @@
     voice.applyInputMode()
   }
 
-  // ---- server ------------------------------------------------------------------------------
-
-  let serverName = $state(untrack(() => chat.serverName))
 </script>
 
 <svelte:window onkeydowncapture={record} onmousedowncapture={record} />
@@ -200,10 +197,6 @@
           <label><input type="checkbox" bind:checked={settings.closeToTray} />Keep running in the tray when I close the window</label>
         </fieldset>
       {:else}
-        <form onsubmit={async (e) => (e.preventDefault(), (await chat.attempt('rename_server', { name: serverName })) !== undefined && toast('Server renamed.'))}>
-          <label class="field"><span>Server name</span><input class="input" bind:value={serverName} maxlength="40" required /></label>
-          <button class="button primary">Save</button>
-        </form>
         <p class="hint">
           To make someone an admin{chat.discord ? '' : ', reset their password'} or remove them, click their seat at the top of the window. To
           add people, click an empty seat.

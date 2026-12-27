@@ -248,7 +248,7 @@ class App {
           `--remote-debugging-port=${debugPort}`, '--use-fake-device-for-media-stream', '--mute-audio',
           // The two windows cover each other, and Windows would freeze the one below.
           '--disable-backgrounding-occluded-windows',
-          `--auto-select-window-capture-source-by-title="Juicebox (e2e${this.name})"`,
+          `--auto-select-window-capture-source-by-title="juicebox (e2e${this.name})"`,
           '--autoplay-policy=no-user-gesture-required',
         ].join(' '),
       },
@@ -372,7 +372,7 @@ class App {
     try {
       await this.click('Settings')
       await this.click('Sign out')
-      await this.read('Paste your link', 6000)
+      await this.read('Paste your invite link', 6000)
     } catch (error) {
       log(`note: ${this.name} couldn't sign out (${error.message})`)
     }
@@ -411,7 +411,7 @@ try {
   await alice.shot('0-start')
   await alice.fill('Link', 'https://example.com')
   await alice.click('Continue')
-  await alice.read("That isn't a Juicebox link")
+  await alice.read("That isn't a juicebox link")
   await alice.fill('Link', link)
   await alice.click('Continue')
   if (discord) {
@@ -435,7 +435,9 @@ try {
     await alice.click('Continue with Discord')
     await alice.read('Continue in your browser')
     const forged = await until('the waiting app', () => fetch('http://127.0.0.1:47613/callback?code=evil&state=guess'))
-    check(forged.status === 404, 'answers that nobody asked for are ignored')
+    // Read to the end: the page has to arrive complete, and Node trips over replies left half read.
+    const page = await forged.text()
+    check(forged.status === 404 && page.trimEnd().endsWith('</html>'), 'answers that nobody asked for are ignored')
     await alice.click('Cancel')
     discord.answer = 'approve'
     await alice.click('Continue with Discord')

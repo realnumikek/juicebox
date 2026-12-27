@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Juicebox",
+  "productName": "juicebox",
   "identifier": "chat.juicebox.desktop",
   "build": {
     "frontendDist": "../dist",

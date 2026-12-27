@@ -14,5 +14,6 @@
     "noEmit": true
   },
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
-  "include": ["src"]
+  "include": ["src", "demo"],
+  "exclude": ["demo/vite.config.ts", "demo/dist", "demo/src-tauri"]
 }

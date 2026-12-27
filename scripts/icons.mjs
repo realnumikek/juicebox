@@ -2,8 +2,8 @@
 //
 //   node scripts/icons.mjs
 //
-// juicebox.svg shows the logo's individual dots. Below 64 pixels they would blur, so those sizes come
-// from juicebox-small.svg, where the dots merge into solid shapes.
+// juicebox.svg shows the logo's individual dots. Up to 64 pixels they would blur, so those sizes come
+// from juicebox-small.svg, where the dots merge into solid shapes. Both are drawn by draw-icon.mjs.
 
 import { execSync } from 'node:child_process'
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -21,7 +21,7 @@ function render(drawing, sizes) {
   return sizes.map((size) => ({ size, file: join(out, `${size}x${size}.png`) }))
 }
 
-const all = [...render('juicebox-small', [16, 20, 24, 32, 40, 48]), ...render('juicebox', [64, 128, 256, 512])]
+const all = [...render('juicebox-small', [16, 20, 24, 32, 40, 48, 64]), ...render('juicebox', [128, 256, 512])]
 
 // An .ico file is a list of images. Windows reads PNG data at every size.
 const images = all.filter(({ size }) => size <= 256).map(({ size, file }) => ({ size, png: readFileSync(file) }))

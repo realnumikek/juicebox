@@ -145,7 +145,7 @@ CREATE TRIGGER messages_au AFTER UPDATE OF body ON messages BEGIN
     INSERT INTO messages_fts(rowid, body) VALUES (new.id, new.body);
 END;
 
-INSERT INTO settings VALUES ('name', 'Juicebox');
+INSERT INTO settings VALUES ('name', 'juicebox');
 INSERT INTO channels (kind, name, position, created_at) VALUES
     (0, 'general', 0, unixepoch() * 1000),
     (1, 'Lounge', 1, unixepoch() * 1000);

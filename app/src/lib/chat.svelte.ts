@@ -73,7 +73,6 @@ class Chat {
   loaded = $state(false)
   problem = $state<{ reason: string; retryAt: number } | null>(null)
 
-  serverName = $state('')
   maxUpload = $state(0)
   /** Signed in with Discord, so there is no password to manage. */
   discord = $state(false)
@@ -197,7 +196,6 @@ class Chat {
   #onEvent(event: ServerEvent) {
     switch (event.ev) {
       case 'ready':
-        this.serverName = event.server_name
         this.maxUpload = event.max_upload
         this.discord = event.discord
         this.me = event.me
@@ -210,9 +208,6 @@ class Chat {
         this.problem = null
         this.#afterReady()
         this.onVoice(event)
-        break
-      case 'server_renamed':
-        this.serverName = event.name
         break
       case 'message':
         this.#onMessage(event.message)

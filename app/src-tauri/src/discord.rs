@@ -172,20 +172,16 @@ enum Page {
 
 async fn respond(stream: &mut TcpStream, page: Page) {
     let (status, title, text) = match page {
-        Page::Done => ("200 OK", "You're in", "You can close this tab and go back to Juicebox."),
-        Page::Failed => ("200 OK", "That didn't work", "Go back to Juicebox to see why."),
+        Page::Done => ("200 OK", "You're in", "You can close this tab and go back to juicebox."),
+        Page::Failed => ("200 OK", "That didn't work", "Go back to juicebox to see why."),
         Page::Unknown => {
-            ("404 Not Found", "Nothing here", "This page only appears while signing in to Juicebox.")
+            ("404 Not Found", "Nothing here", "This page only appears while signing in to juicebox.")
         }
     };
-    let logo = include_str!("../icons/juicebox-small.svg");
-    let body = format!(
-        "<!doctype html><html lang=en><meta charset=utf-8><title>{title}</title>\
-         <style>body{{margin:0;height:100vh;display:grid;place-content:center;justify-items:center;gap:12px;\
-         background:#000;color:#f6ecdc;font:1rem/1.45 Bahnschrift,sans-serif}}svg{{width:150px}}\
-         h1{{margin:14px 0 0;font-size:1.75rem;font-weight:600}}p{{margin:0;color:#b3a48b}}</style>\
-         {logo}<h1>{title}</h1><p>{text}</p></html>"
-    );
+    let body = include_str!("signed-in.html")
+        .replace("{logo}", include_str!("../icons/juicebox-small.svg"))
+        .replace("{title}", title)
+        .replace("{text}", text);
     let response = format!(
         "HTTP/1.1 {status}\r\ncontent-type: text/html; charset=utf-8\r\ncontent-length: {}\r\n\
          cache-control: no-store\r\nreferrer-policy: no-referrer\r\nconnection: close\r\n\r\n{body}",

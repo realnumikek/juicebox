@@ -1,5 +1,6 @@
 <script lang="ts">
   import { chat } from '../lib/chat.svelte'
+  import { intro } from '../lib/intro'
   import * as ipc from '../lib/ipc'
   import { WORDMARK } from '../lib/slice'
   import { errorText, type ApiError } from '../lib/types'
@@ -36,7 +37,9 @@
 
   const check = () =>
     run(async () => {
-      server = await ipc.checkLink(link)
+      // A wrong link is reported at once. Only an answer waits for the logo.
+      const shown = new Promise((done) => setTimeout(done, intro.ms))
+      ;[server] = await Promise.all([ipc.checkLink(link), shown])
       mode = server.has_invite ? 'join' : 'sign-in'
     })
 
@@ -68,8 +71,8 @@
   <div class="form">
     {#if !server}
       <form onsubmit={(e) => (e.preventDefault(), check())}>
-        <h1>Paste your link to join</h1>
-        <p class="hint">Whoever runs the server can send you one.</p>
+        <h1>Paste your invite link to join</h1>
+        <p class="hint">Real Juicers Only.</p>
         <label class="field">
           <span>Link</span>
           <!-- svelte-ignore a11y_autofocus -->
@@ -80,13 +83,13 @@
       </form>
     {:else if server.discord}
       <form onsubmit={(e) => (e.preventDefault(), enterWithDiscord())}>
-        <h1>{server.has_invite ? `Take a seat at ${server.name}` : `Sign in to ${server.name}`}</h1>
+        <h1>{server.has_invite ? `real juice shit, global   ` : `Sign in to juicebox`}</h1>
         {#if busy}
-          <p>Continue in your browser. This window comes back by itself.</p>
+          <p>Continue in your browser. </p>
           <button type="button" class="button" onclick={cancel}>Cancel</button>
         {:else}
           <p class="hint">
-            {server.name} learns your Discord name, ID and picture, nothing else. It can't see your messages or servers.
+            juicebox sees your Discord name, ID and picture, nothing else. It can't login to your account (message for Donovan and Levi).
           </p>
           {#if error}<p class="error" role="alert">{error}</p>{/if}
           <!-- svelte-ignore a11y_autofocus -->
@@ -94,11 +97,11 @@
           <div class="switch">
             <button type="button" onclick={() => ((server = null), (error = ''))}>Use a different link</button>
           </div>
-        {/if}
+        {/if} 
       </form>
     {:else}
       <form onsubmit={(e) => (e.preventDefault(), enter())}>
-        <h1>{mode === 'join' ? `Take a seat at ${server.name}` : `Sign in to ${server.name}`}</h1>
+        <h1>{mode === 'join' ? `real juice shit, global` : `Sign in to juicebox`}</h1>
         {#if mode === 'join'}
           <label class="field">
             <span>Your name</span>

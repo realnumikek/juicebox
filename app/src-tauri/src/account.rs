@@ -48,6 +48,7 @@ fn internal(msg: &str) -> ApiError {
 }
 
 fn token_entry(profile: Option<&str>) -> keyring::Result<keyring::Entry> {
+    // Saved sign-ins are filed under this name. Changing it would sign everybody out.
     keyring::Entry::new("Juicebox", profile.unwrap_or("default"))
 }
 

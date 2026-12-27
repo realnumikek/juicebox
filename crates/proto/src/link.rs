@@ -23,7 +23,7 @@ pub struct JoinLink {
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum LinkError {
-    #[error("That isn't a Juicebox link. It should start with juicebox://")]
+    #[error("That isn't a juicebox link. It should start with juicebox://")]
     Scheme,
     #[error("The link is cut off. Copy the whole thing, including the part after #")]
     Fingerprint,

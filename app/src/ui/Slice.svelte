@@ -31,7 +31,8 @@
     let frame = 0
 
     function draw(now: number) {
-      const step = (now - last) / 160
+      // The first frame can carry a time from before `start`, when starting took longer than a frame.
+      const step = Math.max(0, now - last) / 160
       last = now
       let moving = target === 'busy'
       const groups: number[][] = Array.from({ length: LEVELS + 1 }, () => [])

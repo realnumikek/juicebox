@@ -6,8 +6,10 @@
     Build the server for ARM servers (for example Hetzner CAX or Oracle Ampere) instead of x86-64.
 .PARAMETER ServerOnly
     Skip the app.
+.PARAMETER DemoOnly
+    Build only the demo, which shows every screen of the app with made-up data.
 #>
-param([switch]$Arm, [switch]$ServerOnly)
+param([switch]$Arm, [switch]$ServerOnly, [switch]$DemoOnly)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -25,6 +27,17 @@ function Invoke-Tool([string]$what, [scriptblock]$command) {
 New-Item -ItemType Directory -Force $release | Out-Null
 Push-Location $root
 try {
+    if ($DemoOnly) {
+        Push-Location (Join-Path $root 'app')
+        try {
+            if (-not (Test-Path node_modules)) { Invoke-Tool 'Install interface packages' { npm.cmd ci --no-fund --no-audit } }
+            Invoke-Tool 'Build the demo' { npm.cmd run demo:build }
+        } finally { Pop-Location }
+        $metadata = cargo metadata --format-version 1 --no-deps | ConvertFrom-Json
+        Copy-Item (Join-Path $metadata.target_directory 'release\juicebox-demo.exe') $release -Force
+        return
+    }
+
     # Zig works as a C compiler for Linux, so no virtual machine or Docker is needed. The result is
     # one file without dependencies that runs on any distribution.
     $python = Join-Path $tools 'zig\Scripts\python.exe'
