@@ -16,7 +16,7 @@ use axum::{
     routing::{get, post},
 };
 use futures_util::StreamExt;
-use hearth_proto::*;
+use juicebox_proto::*;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tokio_util::io::ReaderStream;
 

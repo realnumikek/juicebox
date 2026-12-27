@@ -193,7 +193,7 @@
     gap: 8px;
     min-height: 48px;
     padding: 0 20px;
-    border-bottom: 1px solid var(--panel);
+    border-bottom: 1px solid var(--line);
   }
   header p {
     overflow: hidden;
@@ -229,16 +229,17 @@
   .divider::after {
     content: '';
     flex: 1;
-    height: 1px;
-    background: var(--line);
+    height: 6px;
+    background: var(--raised);
+    mask: radial-gradient(circle closest-side, #000 72%, transparent 76%) 0 0 / 8px 6px;
   }
   .divider.unread {
     margin-block: 10px 4px;
-    color: var(--live-ink);
-    font-weight: 650;
+    color: var(--juice-ink);
+    font-weight: 600;
   }
   .divider.unread::after {
-    background: var(--live);
+    background: var(--juice);
   }
   .waiting {
     display: flex;

@@ -41,7 +41,7 @@ pub fn load_or_create(dir: &Path) -> Result<Identity> {
 }
 
 fn create(cert_path: &Path, key_path: &Path) -> Result<()> {
-    let mut params = rcgen::CertificateParams::new(vec!["hearth.local".into()])?;
+    let mut params = rcgen::CertificateParams::new(vec!["juicebox.local".into()])?;
     params.not_before = rcgen::date_time_ymd(2020, 1, 1);
     // Trust comes from the pinned fingerprint. An expiry would only cause a surprise outage.
     params.not_after = rcgen::date_time_ymd(2120, 1, 1);

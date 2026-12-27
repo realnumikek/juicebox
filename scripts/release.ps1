@@ -11,7 +11,7 @@ param([switch]$Arm, [switch]$ServerOnly)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$tools = Join-Path $env:USERPROFILE '.hearth-build'
+$tools = Join-Path $env:USERPROFILE '.juicebox-build'
 $release = Join-Path $root 'release'
 $arch = if ($Arm) { 'aarch64' } else { 'x86_64' }
 $target = "$arch-unknown-linux-musl"
@@ -37,19 +37,19 @@ try {
     $env:CARGO_ZIGBUILD_ZIG_PATH = Join-Path $tools 'zig\Lib\site-packages\ziglang\zig.exe'
     $linux = Join-Path $tools 'target-linux'
     Invoke-Tool "Build the server for $target" {
-        cargo zigbuild --release --locked -p hearth-server --target $target --target-dir $linux
+        cargo zigbuild --release --locked -p juicebox-server --target $target --target-dir $linux
     }
 
-    $stage = Join-Path $linux 'stage\hearth-server'
+    $stage = Join-Path $linux 'stage\juicebox-server'
     New-Item -ItemType Directory -Force $stage | Out-Null
-    Copy-Item (Join-Path $linux "$target\release\hearth-server") $stage -Force
+    Copy-Item (Join-Path $linux "$target\release\juicebox-server") $stage -Force
     # Shell scripts must keep Unix line endings, whatever git did to them on Windows.
-    foreach ($file in 'install.sh', 'hearth.service') {
+    foreach ($file in 'install.sh', 'juicebox.service') {
         $text = [IO.File]::ReadAllText((Join-Path $root "deploy\$file")).Replace("`r`n", "`n")
         [IO.File]::WriteAllText((Join-Path $stage $file), $text)
     }
-    $archive = Join-Path $release "hearth-server-linux-$arch.tar.gz"
-    Invoke-Tool 'Pack the server' { tar.exe -czf $archive -C (Split-Path $stage) hearth-server }
+    $archive = Join-Path $release "juicebox-server-linux-$arch.tar.gz"
+    Invoke-Tool 'Pack the server' { tar.exe -czf $archive -C (Split-Path $stage) juicebox-server }
 
     if (-not $ServerOnly) {
         Push-Location (Join-Path $root 'app')

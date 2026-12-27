@@ -10,8 +10,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use hearth_proto::{SlotKind, UserId, VoiceEnd, VoiceLayout};
-use hearth_server::sfu::{Join, MAX_STREAM_BPS, MIN_STREAM_BPS, Notice, Sfu};
+use juicebox_proto::{SlotKind, UserId, VoiceEnd, VoiceLayout};
+use juicebox_server::sfu::{Join, MAX_STREAM_BPS, MIN_STREAM_BPS, Notice, Sfu};
 use str0m::{
     Candidate, Event, Input, Output, Rtc,
     change::SdpAnswer,

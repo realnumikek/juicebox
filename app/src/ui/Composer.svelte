@@ -226,6 +226,7 @@
             {:else if file.done}{fileSize(file.size)}
             {:else}{Math.round((file.sent / file.size) * 100)}% of {fileSize(file.size)}{/if}
           </small>
+          {#if !file.done && !file.error}<progress class="dots" value={file.sent} max={file.size}></progress>{/if}
           <button class="icon-button" title="Remove" aria-label="Remove {file.name}" onclick={() => removeFile(file)}><Icon name="close" size={15} /></button>
         </li>
       {/each}
@@ -258,12 +259,12 @@
 <style>
   .composer {
     position: relative;
-    border-radius: 14px;
-    background: var(--raised);
-    box-shadow: inset 0 0 0 1px var(--line);
+    border-radius: var(--corner);
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .composer:focus-within {
-    box-shadow: inset 0 0 0 1px var(--soft);
+    box-shadow: inset 0 0 0 1px var(--juice);
   }
   .line {
     display: flex;
@@ -288,7 +289,8 @@
     color: var(--soft);
   }
   .send.ready {
-    color: var(--text);
+    background: var(--juice);
+    color: var(--on-juice);
   }
   .replying {
     display: flex;
@@ -322,8 +324,13 @@
     width: 128px;
     height: 124px;
     padding: 8px;
-    border-radius: 10px;
-    background: var(--panel);
+    border-radius: var(--corner);
+    background: var(--raised);
+  }
+  .files progress {
+    position: absolute;
+    inset: auto 8px 4px;
+    width: calc(100% - 16px);
   }
   .files li.failed {
     height: auto;
@@ -333,7 +340,7 @@
   .files img {
     width: 100%;
     height: 66px;
-    border-radius: 6px;
+    border-radius: var(--corner);
     object-fit: cover;
   }
   .files .name {
@@ -359,8 +366,8 @@
     min-width: 280px;
     margin: 0;
     padding: 6px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
+    border: 1px solid var(--edge);
+    border-radius: var(--corner);
     background: var(--panel);
     box-shadow: 0 12px 32px #0006;
     list-style: none;
@@ -368,7 +375,7 @@
   .suggestions button {
     width: 100%;
     padding: 6px 10px;
-    border-radius: 7px;
+    border-radius: var(--corner);
   }
   .suggestions [aria-selected='true'] button {
     background: var(--raised);
@@ -381,6 +388,6 @@
     place-items: center;
     background: color-mix(in oklab, var(--bg) 85%, transparent);
     font-size: var(--large);
-    font-weight: 650;
+    font-weight: 600;
   }
 </style>

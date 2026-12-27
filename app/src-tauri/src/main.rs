@@ -3,7 +3,7 @@
 
 use std::{path::PathBuf, sync::Mutex};
 
-use hearth_net::Connection;
+use juicebox_net::Connection;
 use tauri::{
     AppHandle, DragDropEvent, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
     menu::{Menu, MenuItem},
@@ -115,12 +115,14 @@ fn main() {
 }
 
 fn create_window(app: &AppHandle, data_dir: PathBuf, profile: Option<&str>) -> tauri::Result<()> {
-    let title = profile.map_or("Hearth".into(), |name| format!("Hearth ({name})"));
+    let title = profile.map_or("Juicebox".into(), |name| format!("Juicebox ({name})"));
     let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .title(title)
         .inner_size(1120.0, 720.0)
         .min_inner_size(640.0, 460.0)
         .data_directory(data_dir)
+        // Shown until the page has loaded, so starting up doesn't flash white.
+        .background_color(tauri::webview::Color(0, 0, 0, 255))
         // The first flag set is Tauri's own default, which setting anything here would replace.
         // The second lets sounds and voices play before the first click.
         .additional_browser_args(
@@ -161,13 +163,13 @@ fn create_window(app: &AppHandle, data_dir: PathBuf, profile: Option<&str>) -> t
 }
 
 fn create_tray(app: &AppHandle, profile: Option<&str>) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Open Hearth", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open Juicebox", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
     let mut tray = TrayIconBuilder::new()
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .tooltip(profile.map_or("Hearth".into(), |name| format!("Hearth ({name})")))
+        .tooltip(profile.map_or("Juicebox".into(), |name| format!("Juicebox ({name})")))
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => show_window(app),
             "quit" => app.exit(0),

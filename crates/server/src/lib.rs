@@ -1,4 +1,4 @@
-//! The Hearth server: chat, files, voice and screen sharing for up to ten people.
+//! The Juicebox server: chat, files, voice and screen sharing for up to ten people.
 
 use std::{
     io,
@@ -14,7 +14,7 @@ use axum_server::{
     accept::NoDelayAcceptor,
     tls_rustls::{RustlsAcceptor, RustlsConfig},
 };
-use hearth_proto::{JoinLink, UserId, VoiceEnd};
+use juicebox_proto::{JoinLink, UserId, VoiceEnd};
 use socket2::{Domain, Protocol, Socket, Type};
 use tokio::task::{JoinHandle, JoinSet};
 
@@ -83,7 +83,7 @@ pub struct Server {
 pub fn open_data(config: &Config) -> Result<Db> {
     std::fs::create_dir_all(config.files_dir())
         .with_context(|| format!("creating {}", config.data_dir.display()))?;
-    Db::open(&config.data_dir.join("hearth.db")).context("opening the database")
+    Db::open(&config.data_dir.join("juicebox.db")).context("opening the database")
 }
 
 impl Server {
@@ -203,7 +203,7 @@ fn bind(port: u16) -> Result<(TcpListener, UdpSocket)> {
         }
     }
     Err(last.expect("at least one attempt"))
-        .with_context(|| format!("opening port {port}. Is another copy of hearth-server running?"))
+        .with_context(|| format!("opening port {port}. Is another copy of juicebox-server running?"))
 }
 
 fn bind_socket(port: u16, kind: Type, protocol: Protocol) -> io::Result<Socket> {
@@ -293,7 +293,7 @@ async fn daily_backup(db: &Db, dir: &Path, keep: usize) -> Result<()> {
     {
         return Ok(());
     }
-    db.backup(dir.join(format!("hearth-{:013}.db", db::now_ms()))).await?;
+    db.backup(dir.join(format!("juicebox-{:013}.db", db::now_ms()))).await?;
     let found = list()?;
     for old in &found[..found.len().saturating_sub(keep)] {
         std::fs::remove_file(old)?;
@@ -312,7 +312,7 @@ mod tests {
         let backups = dir.path().join("backups");
         std::fs::create_dir(&backups).unwrap();
         for n in 1..=3 {
-            let path = backups.join(format!("hearth-{n:013}.db"));
+            let path = backups.join(format!("juicebox-{n:013}.db"));
             let old = SystemTime::now() - DAY * 2;
             std::fs::File::create(path).unwrap().set_modified(old).unwrap();
         }
@@ -324,6 +324,6 @@ mod tests {
             .collect();
         names.sort();
         assert_eq!(names.len(), 2);
-        assert_eq!(names[0], "hearth-0000000000003.db");
+        assert_eq!(names[0], "juicebox-0000000000003.db");
     }
 }

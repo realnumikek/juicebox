@@ -1,15 +1,15 @@
 [Unit]
-Description=Hearth chat server
+Description=Juicebox chat server
 Documentation=man:systemd.service(5)
 Wants=network-online.target
 After=network-online.target
 
 [Service]
-User=hearth
-Group=hearth
-ExecStart=/usr/local/bin/hearth-server --config /etc/hearth/hearth.toml
-WorkingDirectory=/var/lib/hearth
-StateDirectory=hearth
+User=juicebox
+Group=juicebox
+ExecStart=/usr/local/bin/juicebox-server --config /etc/juicebox/juicebox.toml
+WorkingDirectory=/var/lib/juicebox
+StateDirectory=juicebox
 StateDirectoryMode=0700
 UMask=0077
 Restart=always

@@ -74,7 +74,7 @@
     place-items: center;
     width: 38px;
     height: 38px;
-    border-radius: 32%;
+    border-radius: 50%;
   }
   .offline {
     filter: grayscale(0.85);
@@ -88,13 +88,27 @@
     opacity: 1;
   }
   .empty {
-    box-shadow: inset 0 0 0 1.5px var(--line);
     color: transparent;
+  }
+  /* A free seat is a dot that is off: smaller, like the dim ones in the logo. */
+  .empty::before {
+    content: '';
+    position: absolute;
+    inset: 9px;
+    border-radius: 50%;
+    background: var(--raised);
+    transition: inset 120ms;
+  }
+  .empty > :global(svg) {
+    position: relative;
   }
   button.empty:hover,
   button.empty:focus-visible {
-    color: var(--text);
-    box-shadow: inset 0 0 0 1.5px var(--soft);
+    color: var(--juice-ink);
+  }
+  button.empty:hover::before,
+  button.empty:focus-visible::before {
+    inset: 0;
   }
   .badge {
     position: absolute;
@@ -110,8 +124,8 @@
     color: var(--bg);
   }
   .badge.live {
-    background: var(--live);
-    color: #1c1503;
+    background: var(--juice);
+    color: var(--on-juice);
   }
   .badge.dash {
     right: -4px;

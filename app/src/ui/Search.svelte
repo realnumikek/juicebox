@@ -87,7 +87,7 @@
   }
   .result {
     padding: 8px 0;
-    border-radius: 11px;
+    border-radius: var(--corner);
     background: var(--bg);
   }
   .result > button {

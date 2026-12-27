@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use hearth_net::Api;
-use hearth_proto::{ApiError, ErrorCode, JoinLink, LoginBody, RegisterBody, ServerInfo, Session};
+use juicebox_net::Api;
+use juicebox_proto::{ApiError, ErrorCode, JoinLink, LoginBody, RegisterBody, ServerInfo, Session};
 use serde::{Deserialize, Serialize};
 
 use crate::{State, lock};
@@ -48,7 +48,7 @@ fn internal(msg: &str) -> ApiError {
 }
 
 fn token_entry(profile: Option<&str>) -> keyring::Result<keyring::Entry> {
-    keyring::Entry::new("Hearth", profile.unwrap_or("default"))
+    keyring::Entry::new("Juicebox", profile.unwrap_or("default"))
 }
 
 pub fn load(dir: &Path, profile: Option<&str>) -> Option<Account> {
@@ -107,8 +107,8 @@ pub fn current_account(state: tauri::State<State>) -> Option<AccountInfo> {
 pub async fn check_link(link: String) -> Answer<LinkInfo> {
     let link = parse(&link)?;
     let server = Api::new(&link)?.info().await?;
-    if server.protocol != hearth_proto::PROTOCOL {
-        let older = if server.protocol > hearth_proto::PROTOCOL { "app" } else { "server" };
+    if server.protocol != juicebox_proto::PROTOCOL {
+        let older = if server.protocol > juicebox_proto::PROTOCOL { "app" } else { "server" };
         return Err(ApiError::new(
             ErrorCode::Conflict,
             format!("The {older} is too old. Update it and try again."),

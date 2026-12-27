@@ -1,71 +1,78 @@
-/* Colour belongs to people: each of the ten seats has its own hue. The interface around them stays
-   spruce green, and marigold marks what is live right now. */
+/* The look of the Juice Repository: an orange slice made of dots that are either lit or unlit, on black.
+   Orange is the logo's and marks what is lit: selected, live or waiting for you. The other colours
+   belong to people. */
 
 :root {
   color-scheme: dark;
-  --bg: #18221f;
-  --panel: #1f2b27;
-  --raised: #2a3933;
-  --hover: #ffffff0d;
-  --line: #35473f;
-  --text: #e4ece7;
-  --soft: #a0b3aa;
-  --live: #f4b942;
-  --live-ink: #f4b942;
-  --danger: #f2917f;
+  --bg: #000;
+  --panel: #120b02; /* raised surfaces: the rind */
+  --raised: #2b1c06; /* a dot that is off, a selected row */
+  --hover: #ffa50014;
+  --line: #2b1c06; /* hairlines */
+  --edge: #7d6238; /* outlines of controls */
+  --text: #f6ecdc; /* the pith */
+  --soft: #b3a48b;
+  --juice: #ffa500;
+  --juice-over: #ffbd45;
+  --juice-ink: #ffa500; /* orange as a text colour */
+  --on-juice: #000;
+  --danger: #ff8a70;
   --seat-l: 0.8;
-  --seat-c: 0.11;
+  --seat-c: 0.12;
 
-  --font: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', sans-serif;
-  --mono: 'Atkinson Hyperlegible Mono Variable', Consolas, monospace;
-  --small: 0.8125rem;
-  --large: 1.1875rem;
+  --corner: 3px;
+  --font: 'Bahnschrift', 'DIN Alternate', 'Segoe UI', sans-serif;
+  --mono: 'Consolas', 'Cascadia Mono', monospace;
+  --small: 0.875rem;
+  --large: 1.25rem;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
     color-scheme: light;
-    --bg: #fafcfb;
-    --panel: #e8efeb;
-    --raised: #ffffff;
-    --hover: #0f2a200d;
-    --line: #c8d6ce;
-    --text: #17231e;
-    --soft: #4f6259;
-    --live-ink: #855600;
-    --danger: #b03a26;
+    --bg: #fff;
+    --panel: #fcf4e6;
+    --raised: #f7e4c2;
+    --hover: #ffa50021;
+    --line: #efdcb9;
+    --edge: #a98c5c;
+    --text: #1d1204;
+    --soft: #6b5838;
+    --juice-ink: #8d5300;
+    --danger: #b2321a;
     --seat-l: 0.5;
-    --seat-c: 0.13;
+    --seat-c: 0.14;
   }
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #fafcfb;
-  --panel: #e8efeb;
-  --raised: #ffffff;
-  --hover: #0f2a200d;
-  --line: #c8d6ce;
-  --text: #17231e;
-  --soft: #4f6259;
-  --live-ink: #855600;
-  --danger: #b03a26;
+  --bg: #fff;
+  --panel: #fcf4e6;
+  --raised: #f7e4c2;
+  --hover: #ffa50021;
+  --line: #efdcb9;
+  --edge: #a98c5c;
+  --text: #1d1204;
+  --soft: #6b5838;
+  --juice-ink: #8d5300;
+  --danger: #b2321a;
   --seat-l: 0.5;
-  --seat-c: 0.13;
+  --seat-c: 0.14;
 }
 
-/* Neighbouring seats get distant hues, and none sits near the marigold. */
+/* Neighbouring seats get distant hues, and none comes close to the orange. */
 [data-seat] { --seat: oklch(var(--seat-l) var(--seat-c) var(--seat-h)); }
-[data-seat='0'] { --seat-h: 235; }
-[data-seat='1'] { --seat-h: 25; }
-[data-seat='2'] { --seat-h: 155; }
-[data-seat='3'] { --seat-h: 310; }
+[data-seat='0'] { --seat-h: 225; }
+[data-seat='1'] { --seat-h: 350; }
+[data-seat='2'] { --seat-h: 140; }
+[data-seat='3'] { --seat-h: 290; }
 [data-seat='4'] { --seat-h: 195; }
-[data-seat='5'] { --seat-h: 50; }
-[data-seat='6'] { --seat-h: 280; }
-[data-seat='7'] { --seat-h: 125; }
-[data-seat='8'] { --seat-h: 350; }
-[data-seat='9'] { --seat-h: 215; }
+[data-seat='5'] { --seat-h: 20; }
+[data-seat='6'] { --seat-h: 258; }
+[data-seat='7'] { --seat-h: 168; }
+[data-seat='8'] { --seat-h: 320; }
+[data-seat='9'] { --seat-h: 115; }
 
 *,
 *::before,
@@ -84,7 +91,7 @@ body {
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font: 400 0.9375rem/1.45 var(--font);
+  font: 400 1rem/1.45 var(--font);
   user-select: none;
   cursor: default;
 }
@@ -99,18 +106,17 @@ p {
 h1 {
   font-size: 1.75rem;
   line-height: 1.2;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
 }
 
 h2 {
   font-size: var(--large);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 h3 {
   font-size: inherit;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 button,
@@ -129,17 +135,18 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--juice);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--live) 40%, transparent);
+  background: var(--juice);
+  color: var(--on-juice);
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--edge) transparent;
 }
 
 .button {
@@ -149,27 +156,33 @@ button {
   gap: 8px;
   min-height: 36px;
   padding: 0 14px;
-  border-radius: 9px;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-weight: 550;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
   white-space: nowrap;
 }
 .button:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--raised), var(--text) 8%);
+  border-color: var(--juice);
+  color: var(--juice-ink);
 }
 .button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
 }
 .button.primary {
-  background: var(--text);
-  color: var(--bg);
-  box-shadow: none;
+  border-color: var(--juice);
+  background: var(--juice);
+  color: var(--on-juice);
+  font-weight: 600;
 }
 .button.primary:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--text), var(--bg) 15%);
+  border-color: var(--juice-over);
+  background: var(--juice-over);
+  color: var(--on-juice);
 }
 .button.danger {
+  color: var(--danger);
+}
+.button.danger:hover:not(:disabled) {
+  border-color: var(--danger);
   color: var(--danger);
 }
 
@@ -179,12 +192,12 @@ button {
   flex: none;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--corner);
   color: var(--soft);
 }
 .icon-button:hover:not(:disabled) {
   background: var(--hover);
-  color: var(--text);
+  color: var(--juice-ink);
 }
 .icon-button:disabled {
   opacity: 0.4;
@@ -207,8 +220,8 @@ button {
   width: 100%;
   min-height: 38px;
   padding: 8px 11px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
   background: var(--bg);
   user-select: text;
 }
@@ -232,8 +245,8 @@ select.input {
   margin: 0;
   min-width: 200px;
   padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
   background: var(--panel);
   color: var(--text);
   box-shadow: 0 12px 32px #0006;
@@ -244,7 +257,7 @@ select.input {
   gap: 9px;
   width: 100%;
   padding: 7px 9px;
-  border-radius: 7px;
+  border-radius: var(--corner);
 }
 .menu button:hover {
   background: var(--hover);
@@ -253,7 +266,23 @@ select.input {
 input[type='range'],
 input[type='checkbox'],
 input[type='radio'] {
-  accent-color: var(--text);
+  accent-color: var(--juice);
+}
+
+/* A row of dots, for dividers and progress. Unlit until something fills it. */
+.dots {
+  appearance: none;
+  display: block;
+  height: 6px;
+  border: 0;
+  background: var(--raised);
+  mask: radial-gradient(circle closest-side, #000 72%, transparent 76%) 0 0 / 8px 6px;
+}
+.dots::-webkit-progress-bar {
+  background: var(--raised);
+}
+.dots::-webkit-progress-value {
+  background: var(--juice);
 }
 
 .visually-hidden {

@@ -2085,95 +2085,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hearth"
-version = "0.1.0"
-dependencies = [
- "futures-util",
- "hearth-net",
- "hearth-proto",
- "imagesize",
- "keyring",
- "mime_guess",
- "rand 0.9.5",
- "reqwest",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tauri-plugin-window-state",
- "tauri-winrt-notification",
- "tokio",
- "tokio-util",
- "tracing",
- "tracing-subscriber",
- "windows",
-]
-
-[[package]]
-name = "hearth-net"
-version = "0.1.0"
-dependencies = [
- "futures-util",
- "hearth-proto",
- "rand 0.9.5",
- "reqwest",
- "rustls",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.24",
- "tokio",
- "tokio-tungstenite 0.30.0",
- "tokio-util",
- "tracing",
-]
-
-[[package]]
-name = "hearth-proto"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "serde",
- "serde_json",
- "thiserror 2.0.24",
-]
-
-[[package]]
-name = "hearth-server"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "argon2",
- "axum",
- "axum-server",
- "base64 0.22.1",
- "clap",
- "futures-util",
- "hearth-net",
- "hearth-proto",
- "rand 0.9.5",
- "rcgen",
- "reqwest",
- "rusqlite",
- "rustls",
- "serde",
- "serde_json",
- "sha2",
- "socket2",
- "str0m",
- "tempfile",
- "thiserror 2.0.24",
- "tokio",
- "tokio-util",
- "toml",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2691,6 +2602,95 @@ checksum = "72c22d99362c7aac7d77efab6b49c2181674b165d7e6e7c755b3432ded64bf51"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "juicebox"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "imagesize",
+ "juicebox-net",
+ "juicebox-proto",
+ "keyring",
+ "mime_guess",
+ "rand 0.9.5",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-window-state",
+ "tauri-winrt-notification",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "windows",
+]
+
+[[package]]
+name = "juicebox-net"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "juicebox-proto",
+ "rand 0.9.5",
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.24",
+ "tokio",
+ "tokio-tungstenite 0.30.0",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "juicebox-proto"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+]
+
+[[package]]
+name = "juicebox-server"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "argon2",
+ "axum",
+ "axum-server",
+ "base64 0.22.1",
+ "clap",
+ "futures-util",
+ "juicebox-net",
+ "juicebox-proto",
+ "rand 0.9.5",
+ "rcgen",
+ "reqwest",
+ "rusqlite",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2",
+ "socket2",
+ "str0m",
+ "tempfile",
+ "thiserror 2.0.24",
+ "tokio",
+ "tokio-util",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

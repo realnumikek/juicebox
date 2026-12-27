@@ -13,9 +13,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-const target = process.env.CARGO_TARGET_DIR ?? join(process.env.USERPROFILE, '.hearth-build', 'target')
+const target = process.env.CARGO_TARGET_DIR ?? join(process.env.USERPROFILE, '.juicebox-build', 'target')
 const build = process.env.E2E_BUILD ?? 'debug'
-const work = mkdtempSync(join(tmpdir(), 'hearth-e2e-'))
+const work = mkdtempSync(join(tmpdir(), 'juicebox-e2e-'))
 const out = process.env.E2E_OUT ?? join(work, 'shots')
 mkdirSync(out, { recursive: true })
 
@@ -66,25 +66,25 @@ async function freePort() {
 const wsl = process.env.E2E_WSL
 const inLinux = (path) => `/mnt/${path[0].toLowerCase()}${path.slice(2).replaceAll('\\', '/')}`
 const linux = (...args) => execFileSync('wsl.exe', ['-d', wsl, '-e', ...args], { encoding: 'utf8' }).trim()
-const linuxData = `/tmp/hearth-e2e-${process.pid}`
+const linuxData = `/tmp/juicebox-e2e-${process.pid}`
 
 const port = await freePort()
-const config = join(work, 'hearth.toml')
+const config = join(work, 'juicebox.toml')
 const host = wsl ? linux('hostname', '-I').split(' ')[0] : '127.0.0.1'
 const data = wsl ? linuxData : join(work, 'data')
 writeFileSync(config, `port = ${port}\ndata_dir = '${data}'\npublic_host = "${host}"\n`)
 
 function stopServer() {
-  if (wsl) linux('sh', '-c', `pkill -f '[h]earth-server --config ${inLinux(config)}' || true`)
+  if (wsl) linux('sh', '-c', `pkill -f '[j]uicebox-server --config ${inLinux(config)}' || true`)
   server.kill()
 }
 
 function startServer() {
-  const linuxServer = join(process.env.USERPROFILE, '.hearth-build', 'target-linux', 'x86_64-unknown-linux-musl', 'release', 'hearth-server')
+  const linuxServer = join(process.env.USERPROFILE, '.juicebox-build', 'target-linux', 'x86_64-unknown-linux-musl', 'release', 'juicebox-server')
   const [program, args] = wsl
     ? ['wsl.exe', ['-d', wsl, '-e', inLinux(linuxServer), '--config', inLinux(config)]]
-    : [join(target, build, 'hearth-server.exe'), ['--config', config]]
-  const child = spawn(program, args, { env: { RUST_LOG: 'info,hearth_server=debug,str0m=error,is=error', ...process.env, NO_COLOR: '1' } })
+    : [join(target, build, 'juicebox-server.exe'), ['--config', config]]
+  const child = spawn(program, args, { env: { RUST_LOG: 'info,juicebox_server=debug,str0m=error,is=error', ...process.env, NO_COLOR: '1' } })
   child.output = ''
   child.stdout.on('data', (data) => (child.output += data))
   child.stderr.on('data', (data) => (child.output += data))
@@ -169,14 +169,14 @@ class App {
 
   async launch() {
     const debugPort = await freePort()
-    this.child = spawn(join(target, build, 'hearth.exe'), ['--profile', `e2e${this.name}`], {
+    this.child = spawn(join(target, build, 'juicebox.exe'), ['--profile', `e2e${this.name}`], {
       env: {
         ...process.env,
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [
           `--remote-debugging-port=${debugPort}`, '--use-fake-device-for-media-stream', '--mute-audio',
           // The two windows cover each other, and Windows would freeze the one below.
           '--disable-backgrounding-occluded-windows',
-          `--auto-select-window-capture-source-by-title="Hearth (e2e${this.name})"`,
+          `--auto-select-window-capture-source-by-title="Juicebox (e2e${this.name})"`,
           '--autoplay-policy=no-user-gesture-required',
         ].join(' '),
       },
@@ -332,16 +332,18 @@ const bob = new App('bob')
 let failure
 
 try {
-  const link = await until('the owner link', () => /hearth:\/\/\S+/.exec(server.output)?.[0])
+  const link = await until('the owner link', () => /juicebox:\/\/\S+/.exec(server.output)?.[0])
   await Promise.all([alice.launch(), bob.launch()])
 
   // Joining
+  await alice.shot('0-start')
   await alice.fill('Link', 'https://example.com')
   await alice.click('Continue')
-  await alice.read("That isn't a Hearth link")
+  await alice.read("That isn't a Juicebox link")
   await alice.fill('Link', link)
   await alice.click('Continue')
   await alice.fill('Your name', 'Alice Ågren')
+  await sleep(1200) // for the logo to light up
   await alice.shot('1-join')
   await alice.fill('Password', 'password123')
   await alice.click('Join')
@@ -471,7 +473,7 @@ try {
 
   // A server restart in the middle of it all
   const before = await heard(bob)
-  if (wsl) log(`note: server memory during the call: ${linux('sh', '-c', `grep VmRSS /proc/$(pgrep -f '[h]earth-server --config' | head -1)/status`).replace(/\s+/g, ' ')}`)
+  if (wsl) log(`note: server memory during the call: ${linux('sh', '-c', `grep VmRSS /proc/$(pgrep -f '[j]uicebox-server --config' | head -1)/status`).replace(/\s+/g, ' ')}`)
   stopServer()
   await alice.read('Trying')
   await alice.say('general', 'written while offline')
@@ -533,6 +535,18 @@ try {
   await sleep(300)
   await alice.shot('9-light')
 
+  // Starting up without a server
+  stopServer()
+  await alice.read('Trying')
+  await alice.call('Page.reload')
+  await alice.read("Can't reach the server", 20_000)
+  await alice.shot('10-unreachable')
+  await alice.see('.connecting canvas')
+  check(true, 'starting without a server says so and keeps trying')
+  server = startServer()
+  await alice.see('.composer', 25_000)
+  check(true, 'and gets in as soon as the server is back')
+
   const problems = [...alice.problems, ...bob.problems]
   check(!problems.length, `no errors in the console${problems.length ? `:\n${[...new Set(problems)].join('\n')}` : ''}`)
 } catch (error) {
@@ -557,7 +571,7 @@ try {
   await sleep(500)
   for (const app of [alice, bob]) {
     for (const base of [process.env.APPDATA, process.env.LOCALAPPDATA]) {
-      rmSync(join(base, 'chat.hearth.desktop', 'profiles', `e2e${app.name}`), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+      rmSync(join(base, 'chat.juicebox.desktop', 'profiles', `e2e${app.name}`), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
     }
   }
   rmSync(join(work, 'data'), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })

@@ -32,8 +32,9 @@
 <style>
   .toasts {
     position: fixed;
+    /* Below the seats. Further down they would cover the message box. */
+    top: 74px;
     right: 18px;
-    bottom: 18px;
     z-index: 50;
     display: grid;
     gap: 8px;
@@ -43,7 +44,7 @@
   .toast {
     max-width: 380px;
     padding: 11px 15px;
-    border-radius: 11px;
+    border-radius: var(--corner);
     background: var(--text);
     color: var(--bg);
     box-shadow: 0 8px 24px #0005;
@@ -56,7 +57,7 @@
   @keyframes arrive {
     from {
       opacity: 0;
-      translate: 0 8px;
+      translate: 0 -8px;
     }
   }
 </style>

@@ -179,9 +179,9 @@
         <label class="field">
           <span>Theme</span>
           <select class="input" bind:value={settings.theme}>
-            <option value="system">Same as Windows</option>
             <option value="dark">Dark</option>
             <option value="light">Light</option>
+            <option value="system">Same as Windows</option>
           </select>
         </label>
         <label class="field">
@@ -226,7 +226,7 @@
   }
   nav button {
     padding: 7px 10px;
-    border-radius: 8px;
+    border-radius: var(--corner);
     color: var(--soft);
   }
   nav button:hover {
@@ -234,8 +234,7 @@
   }
   nav .current {
     background: var(--raised);
-    color: var(--text);
-    font-weight: 650;
+    color: var(--juice-ink);
   }
   nav .out {
     margin-top: 14px;

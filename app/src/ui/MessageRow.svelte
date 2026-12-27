@@ -158,8 +158,8 @@
     background: var(--hover);
   }
   article.pinged {
-    background: color-mix(in oklab, var(--live) 9%, transparent);
-    box-shadow: inset 3px 0 var(--live);
+    background: color-mix(in oklab, var(--juice) 9%, transparent);
+    box-shadow: inset 3px 0 var(--juice);
   }
   article.compact {
     margin: 0;
@@ -172,7 +172,7 @@
   @keyframes flash {
     0%,
     40% {
-      background: color-mix(in oklab, var(--live) 26%, transparent);
+      background: color-mix(in oklab, var(--juice) 26%, transparent);
     }
   }
   .reply {
@@ -225,7 +225,7 @@
   }
   header strong {
     color: var(--seat);
-    font-weight: 650;
+    font-weight: 600;
   }
   .body {
     max-width: 78ch;
@@ -253,7 +253,7 @@
   }
   .reactions button {
     padding: 2px 9px;
-    border-radius: 8px;
+    border-radius: var(--corner);
     background: var(--panel);
     font-variant-numeric: tabular-nums;
   }
@@ -265,7 +265,7 @@
     background: var(--raised);
   }
   .reactions .mine {
-    box-shadow: inset 0 0 0 1.5px var(--soft);
+    box-shadow: inset 0 0 0 1px var(--juice);
   }
   .actions {
     position: absolute;
@@ -273,8 +273,8 @@
     right: 18px;
     display: flex;
     padding: 2px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
+    border: 1px solid var(--edge);
+    border-radius: var(--corner);
     background: var(--panel);
     opacity: 0;
     pointer-events: none;

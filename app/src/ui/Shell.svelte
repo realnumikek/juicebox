@@ -5,11 +5,13 @@
   import CallPanel from './CallPanel.svelte'
   import Icon from './Icon.svelte'
   import Invites from './Invites.svelte'
+  import Logo from './Logo.svelte'
   import Room from './Room.svelte'
   import Search from './Search.svelte'
   import Seats from './Seats.svelte'
   import Settings from './Settings.svelte'
   import Sidebar from './Sidebar.svelte'
+  import Slice from './Slice.svelte'
   import Stage from './Stage.svelte'
 
   let dialog = $state<'settings' | 'invites' | 'search' | null>(null)
@@ -53,10 +55,10 @@
 
 <div class="shell">
   <header>
-    <h1 title={chat.serverName}>{chat.serverName}</h1>
+    <h1 title={chat.serverName}><Logo /><span>{chat.serverName || 'Juicebox'}</span></h1>
     {#if chat.loaded}<Seats oninvite={() => (dialog = 'invites')} />{/if}
     <div class="actions">
-      <button class="icon-button" title="Search (Ctrl+F)" aria-label="Search" onclick={() => (dialog = 'search')}>
+      <button class="icon-button" title="Search (Ctrl+F)" aria-label="Search" disabled={!chat.loaded} onclick={() => (dialog = 'search')}>
         <Icon name="search" />
       </button>
       <button class="icon-button" title="Settings" aria-label="Settings" onclick={() => (dialog = 'settings')}>
@@ -87,6 +89,7 @@
     </main>
   {:else}
     <div class="connecting" role="status">
+      <Slice mode={chat.problem ? 'dim' : 'busy'} pitch={4} />
       {#if chat.problem}
         <p>{chat.problem.reason}</p>
         <p class="hint">{wait > 0 ? `Trying again in ${wait} s` : 'Trying again…'}</p>
@@ -120,13 +123,20 @@
     padding: 0 12px 0 16px;
   }
   h1 {
-    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
     padding-right: 12px;
     font-size: var(--large);
+  }
+  h1 span {
+    overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
   .actions {
+    grid-column: 3;
     display: flex;
     gap: 4px;
   }
@@ -141,7 +151,8 @@
     flex-direction: column;
     min-width: 0;
     background: var(--bg);
-    border-top-left-radius: 14px;
+    border: solid var(--line);
+    border-width: 1px 0 0 1px;
     overflow: hidden;
   }
   .offline {
@@ -149,11 +160,11 @@
     justify-content: space-between;
     gap: 16px;
     padding: 8px 18px;
-    background: var(--live);
-    color: #1c1503;
+    background: var(--juice);
+    color: var(--on-juice);
   }
   .offline button {
-    font-weight: 650;
+    font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 3px;
   }

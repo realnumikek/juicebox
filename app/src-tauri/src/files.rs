@@ -8,8 +8,8 @@ use std::{
 };
 
 use futures_util::StreamExt;
-use hearth_net::{Upload, read_error};
-use hearth_proto::{ApiError, Attachment, ErrorCode};
+use juicebox_net::{Upload, read_error};
+use juicebox_proto::{ApiError, Attachment, ErrorCode};
 use serde::Serialize;
 use tauri::{
     AppHandle, Manager, UriSchemeContext, UriSchemeResponder,

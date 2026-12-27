@@ -1,6 +1,6 @@
 [package]
-name = "hearth-server"
-description = "Hearth chat, voice and screen-share server"
+name = "juicebox-server"
+description = "Juicebox chat, voice and screen-share server"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,14 +8,14 @@ license.workspace = true
 publish.workspace = true
 
 [lib]
-name = "hearth_server"
+name = "juicebox_server"
 
 [[bin]]
-name = "hearth-server"
+name = "juicebox-server"
 path = "src/main.rs"
 
 [dependencies]
-hearth-proto.workspace = true
+juicebox-proto.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
@@ -40,6 +40,6 @@ clap = { version = "4", features = ["derive"] }
 toml = "1"
 
 [dev-dependencies]
-hearth-net.workspace = true
+juicebox-net.workspace = true
 tempfile = "3"
 reqwest = { version = "0.13", default-features = false, features = ["stream"] }

@@ -87,7 +87,7 @@
     margin: 5px 0 3px;
   }
   .picture {
-    border-radius: 11px;
+    border-radius: var(--corner);
     overflow: hidden;
     background: var(--panel);
     cursor: zoom-in;
@@ -99,7 +99,7 @@
   video {
     max-width: 460px;
     max-height: 340px;
-    border-radius: 11px;
+    border-radius: var(--corner);
     background: #000;
   }
   .file {
@@ -109,7 +109,7 @@
     gap: 11px;
     width: 340px;
     padding: 10px 10px 10px 14px;
-    border-radius: 11px;
+    border-radius: var(--corner);
     background: var(--panel);
     color: var(--soft);
   }

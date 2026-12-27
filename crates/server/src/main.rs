@@ -2,14 +2,14 @@ use std::{io::IsTerminal, path::PathBuf};
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
-use hearth_proto::JoinLink;
-use hearth_server::{Server, auth, config::Config, db, guess_host, open_data, owner_link, tls};
+use juicebox_proto::JoinLink;
+use juicebox_server::{Server, auth, config::Config, db, guess_host, open_data, owner_link, tls};
 
 /// Self-hosted chat, voice and screen sharing for up to ten people.
 #[derive(Parser)]
 #[command(version)]
 struct Args {
-    /// Settings file. Defaults to hearth.toml in the current directory, if there is one.
+    /// Settings file. Defaults to juicebox.toml in the current directory, if there is one.
     #[arg(long, short, global = true)]
     config: Option<PathBuf>,
     #[command(subcommand)]
@@ -86,7 +86,7 @@ async fn main() -> Result<()> {
 async fn run(config: Config) -> Result<()> {
     let mut server = Server::start(config).await?;
     tracing::info!(
-        "hearth-server {} is listening on port {} (TCP and UDP)",
+        "juicebox-server {} is listening on port {} (TCP and UDP)",
         env!("CARGO_PKG_VERSION"),
         server.port
     );
@@ -113,7 +113,7 @@ fn print_link(link: &JoinLink) {
     if private {
         println!(
             "{} is a private address, so this link only works on your own network. For a VPS, replace\n\
-             it with the server's public IP, or set public_host in hearth.toml.\n",
+             it with the server's public IP, or set public_host in juicebox.toml.\n",
             link.host
         );
     }

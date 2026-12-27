@@ -1,4 +1,4 @@
-//! Join links: `hearth://host:port/INVITE#FINGERPRINT`.
+//! Join links: `juicebox://host:port/INVITE#FINGERPRINT`.
 //!
 //! The fingerprint is the SHA-256 of the server's own certificate. Whoever holds the link can
 //! verify the server without a domain name or a certificate authority.
@@ -9,7 +9,7 @@ use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 
 use crate::DEFAULT_PORT;
 
-const SCHEME: &str = "hearth://";
+const SCHEME: &str = "juicebox://";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct JoinLink {
@@ -23,7 +23,7 @@ pub struct JoinLink {
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum LinkError {
-    #[error("That isn't a Hearth link. It should start with hearth://")]
+    #[error("That isn't a Juicebox link. It should start with juicebox://")]
     Scheme,
     #[error("The link is cut off. Copy the whole thing, including the part after #")]
     Fingerprint,
@@ -116,7 +116,7 @@ mod tests {
     #[test]
     fn forgives_pasting_noise_and_missing_port() {
         let fp = link("x").fingerprint_text();
-        let parsed: JoinLink = format!("  <HEARTH://example.com/ABC#{fp}> \n").parse().unwrap();
+        let parsed: JoinLink = format!("  <JUICEBOX://example.com/ABC#{fp}> \n").parse().unwrap();
         assert_eq!((parsed.port, parsed.invite.as_str()), (DEFAULT_PORT, "ABC"));
     }
 
@@ -125,11 +125,11 @@ mod tests {
         let fp = link("x").fingerprint_text();
         for (text, want) in [
             ("https://example.com".to_string(), LinkError::Scheme),
-            ("hearth://example.com:7700/ABC".to_string(), LinkError::Fingerprint),
-            (format!("hearth://example.com/ABC#{}", &fp[..20]), LinkError::Fingerprint),
-            (format!("hearth://example.com:0/ABC#{fp}"), LinkError::Address),
-            (format!("hearth://exa mple/ABC#{fp}"), LinkError::Address),
-            (format!("hearth:///ABC#{fp}"), LinkError::Address),
+            ("juicebox://example.com:7700/ABC".to_string(), LinkError::Fingerprint),
+            (format!("juicebox://example.com/ABC#{}", &fp[..20]), LinkError::Fingerprint),
+            (format!("juicebox://example.com:0/ABC#{fp}"), LinkError::Address),
+            (format!("juicebox://exa mple/ABC#{fp}"), LinkError::Address),
+            (format!("juicebox:///ABC#{fp}"), LinkError::Address),
         ] {
             assert_eq!(text.parse::<JoinLink>(), Err(want), "{text}");
         }
@@ -137,6 +137,6 @@ mod tests {
 
     #[test]
     fn does_not_panic_on_multibyte_input() {
-        assert_eq!("héarth🔥://".parse::<JoinLink>(), Err(LinkError::Scheme));
+        assert_eq!("jüicebox🍊://".parse::<JoinLink>(), Err(LinkError::Scheme));
     }
 }

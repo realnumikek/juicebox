@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
-use hearth_net::{Api, ConnEvent, Connection, Upload};
-use hearth_proto::*;
-use hearth_server::{Server, config::Config};
+use juicebox_net::{Api, ConnEvent, Connection, Upload};
+use juicebox_proto::*;
+use juicebox_server::{Server, config::Config};
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
 

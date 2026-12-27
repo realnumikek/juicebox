@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use hearth_proto::{ApiError, ErrorCode, UserId};
+use juicebox_proto::{ApiError, ErrorCode, UserId};
 use tokio::{
     net::UdpSocket,
     sync::{mpsc, oneshot},

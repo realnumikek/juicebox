@@ -1,7 +1,9 @@
 <script lang="ts">
   import { chat } from '../lib/chat.svelte'
   import * as ipc from '../lib/ipc'
+  import { WORDMARK } from '../lib/slice'
   import { errorText } from '../lib/types'
+  import Slice from './Slice.svelte'
 
   let link = $state('')
   let server = $state<ipc.LinkInfo | null>(null)
@@ -18,8 +20,6 @@
     if (mode !== 'join' || usernameTouched) return
     username = name.normalize('NFD').toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_.-]/g, '').slice(0, 20)
   })
-
-  const initial = $derived([...name.trim()][0]?.toUpperCase() ?? '')
 
   async function run(work: () => Promise<void>) {
     busy = true
@@ -48,6 +48,12 @@
 </script>
 
 <main>
+  <!-- Dark until the server answers. -->
+  <div class="art" aria-hidden="true">
+    <Slice mode={server ? 'lit' : busy ? 'busy' : 'dim'} />
+    <pre>{WORDMARK}</pre>
+  </div>
+
   <div class="form">
     {#if !server}
       <form onsubmit={(e) => (e.preventDefault(), check())}>
@@ -56,7 +62,7 @@
         <label class="field">
           <span>Link</span>
           <!-- svelte-ignore a11y_autofocus -->
-          <input class="input" bind:value={link} placeholder="hearth://…" autofocus spellcheck="false" />
+          <input class="input" bind:value={link} placeholder="juicebox://…" autofocus spellcheck="false" />
         </label>
         {#if error}<p class="error" role="alert">{error}</p>{/if}
         <button class="button primary" disabled={busy || !link.trim()}>{busy ? 'Connecting…' : 'Continue'}</button>
@@ -111,33 +117,32 @@
       </form>
     {/if}
   </div>
-
-  <!-- The ten seats. Yours fills in as you type your name. -->
-  <div class="table" aria-hidden="true">
-    {#each { length: 10 } as _, seat}
-      <span class={['seat', { taken: seat === 0 && initial }]} data-seat={seat} style:--at="{seat * 36}deg">
-        {seat === 0 ? initial : ''}
-      </span>
-    {/each}
-    <span class={['fire', { lit: !!server }]}></span>
-  </div>
 </main>
 
 <style>
   main {
     display: grid;
-    grid-template-columns: minmax(340px, 1fr) minmax(0, 1.1fr);
+    grid-template-columns: auto minmax(280px, 380px);
+    gap: clamp(40px, 7vw, 110px);
+    align-items: center;
+    justify-content: center;
     height: 100%;
+    padding: 32px;
+    overflow-y: auto;
   }
-  .form {
+  .art {
     display: grid;
-    align-content: center;
-    padding: 32px clamp(28px, 7vw, 96px);
+    justify-items: center;
+    gap: 26px;
+  }
+  pre {
+    margin: 0;
+    color: var(--juice);
+    font: 9.5px/1.26 var(--mono);
   }
   form {
     display: grid;
     gap: 16px;
-    max-width: 380px;
   }
   form .button {
     justify-self: start;
@@ -156,53 +161,11 @@
   .switch button:hover {
     color: var(--text);
   }
-  .table {
-    --radius: min(30vh, 17vw);
-    position: relative;
-    display: grid;
-    place-items: center;
-    background: var(--panel);
-  }
-  .table > * {
-    grid-area: 1 / 1;
-  }
-  .seat {
-    display: grid;
-    place-items: center;
-    width: calc(var(--radius) * 0.36);
-    aspect-ratio: 1;
-    border-radius: 32%;
-    box-shadow: inset 0 0 0 2px var(--line);
-    transform: rotate(var(--at)) translateY(calc(var(--radius) * -1)) rotate(calc(var(--at) * -1));
-    font-size: calc(var(--radius) * 0.18);
-    font-weight: 700;
-    transition:
-      background 200ms,
-      box-shadow 200ms;
-  }
-  .seat.taken {
-    background: var(--seat);
-    color: var(--bg);
-    box-shadow: none;
-  }
-  .fire {
-    width: calc(var(--radius) * 0.62);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--line);
-    transition:
-      background 500ms,
-      box-shadow 500ms;
-  }
-  .fire.lit {
-    background: var(--live);
-    box-shadow: 0 0 calc(var(--radius) * 0.7) color-mix(in oklab, var(--live) 35%, transparent);
-  }
-  @media (max-width: 720px) {
+  @media (max-width: 860px) {
     main {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(280px, 380px);
     }
-    .table {
+    .art {
       display: none;
     }
   }

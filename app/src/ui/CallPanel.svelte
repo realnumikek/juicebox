@@ -63,8 +63,9 @@
     gap: 10px;
     margin: 0 8px 8px;
     padding: 12px;
-    border-radius: 14px;
-    background: var(--raised);
+    border-radius: var(--corner);
+    border: 1px solid var(--edge);
+    background: var(--bg);
   }
   .where {
     display: flex;
@@ -85,11 +86,12 @@
     display: grid;
     place-items: center;
     height: 36px;
-    border-radius: 9px;
+    border-radius: var(--corner);
     background: var(--hover);
   }
   .buttons button:hover:not(:disabled) {
-    background: color-mix(in oklab, transparent, var(--text) 16%);
+    background: var(--raised);
+    color: var(--juice-ink);
   }
   .buttons button:disabled {
     opacity: 0.4;
@@ -98,11 +100,12 @@
     color: var(--danger);
   }
   .buttons .live {
-    background: var(--live);
-    color: #1c1503;
+    background: var(--juice);
+    color: var(--on-juice);
   }
   .buttons .live:hover {
-    background: color-mix(in oklab, var(--live), white 20%);
+    background: var(--juice-over);
+    color: var(--on-juice);
   }
   .buttons .leave {
     color: var(--danger);
@@ -127,7 +130,7 @@
     padding: 0 14px;
   }
   .menu button.primary:hover {
-    background: color-mix(in oklab, var(--text), var(--bg) 15%);
+    background: var(--juice-over);
   }
   fieldset {
     display: grid;

@@ -10,7 +10,7 @@ use axum::{
     response::Response,
 };
 use futures_util::{SinkExt, StreamExt, stream::SplitSink};
-use hearth_proto::*;
+use juicebox_proto::*;
 use rand::Rng;
 use serde_json::{Value, json};
 use tokio::sync::{mpsc, watch};

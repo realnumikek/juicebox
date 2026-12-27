@@ -9,7 +9,9 @@ use std::{
 };
 
 use futures_util::{SinkExt, StreamExt, stream::FuturesUnordered};
-use hearth_proto::{ApiError, Attachment, ErrorCode, JoinLink, LoginBody, RegisterBody, ServerInfo, Session};
+use juicebox_proto::{
+    ApiError, Attachment, ErrorCode, JoinLink, LoginBody, RegisterBody, ServerInfo, Session,
+};
 use rand::Rng;
 use tokio::{net::TcpStream, sync::mpsc, task::JoinHandle};
 use tokio_tungstenite::{

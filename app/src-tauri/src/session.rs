@@ -2,8 +2,8 @@
 
 use std::net::{IpAddr, UdpSocket};
 
-use hearth_net::ConnEvent;
-use hearth_proto::ApiError;
+use juicebox_net::ConnEvent;
+use juicebox_proto::ApiError;
 use serde_json::json;
 use tauri::{AppHandle, Manager, ipc::Channel, ipc::InvokeResponseBody};
 

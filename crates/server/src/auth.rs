@@ -8,7 +8,7 @@ use std::{
 };
 
 use argon2::{Argon2, PasswordHasher, PasswordVerifier};
-use hearth_proto::{ApiError, ErrorCode};
+use juicebox_proto::{ApiError, ErrorCode};
 use rand::Rng;
 use tokio::sync::Semaphore;
 

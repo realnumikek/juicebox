@@ -136,7 +136,7 @@
   .row {
     display: flex;
     align-items: center;
-    border-radius: 9px;
+    border-radius: var(--corner);
     color: var(--soft);
   }
   .row:hover {
@@ -144,12 +144,12 @@
   }
   .row.current {
     background: var(--raised);
-    color: var(--text);
+    color: var(--juice-ink);
   }
   .row.unread,
   .row.joined {
     color: var(--text);
-    font-weight: 650;
+    font-weight: 600;
   }
   .open {
     display: flex;
@@ -181,8 +181,8 @@
     min-width: 20px;
     padding: 0 6px;
     border-radius: 10px;
-    background: var(--live);
-    color: #1c1503;
+    background: var(--juice);
+    color: var(--on-juice);
     font-size: var(--small);
     line-height: 20px;
     font-weight: 700;
@@ -203,11 +203,11 @@
   }
   .live {
     padding: 1px 9px;
-    border-radius: 7px;
-    background: var(--live);
-    color: #1c1503;
+    border-radius: var(--corner);
+    background: var(--juice);
+    color: var(--on-juice);
     font-size: var(--small);
-    font-weight: 650;
+    font-weight: 600;
   }
   .live:disabled {
     opacity: 0.6;

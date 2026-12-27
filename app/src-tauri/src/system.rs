@@ -9,7 +9,7 @@ use std::{
     time::Duration,
 };
 
-use hearth_proto::{ApiError, ErrorCode};
+use juicebox_proto::{ApiError, ErrorCode};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_opener::OpenerExt;
 use windows::Win32::{

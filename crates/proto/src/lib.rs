@@ -1,4 +1,4 @@
-//! Wire types shared by the Hearth server and client.
+//! Wire types shared by the Juicebox server and client.
 //!
 //! Everything is JSON over one WebSocket. Unknown fields are ignored on both sides, so a newer
 //! server can add fields without breaking older clients. Bump [`PROTOCOL`] only for changes an

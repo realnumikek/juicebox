@@ -1,4 +1,6 @@
-# Hearth
+<img src="app/src-tauri/icons/juicebox.svg" width="96" alt="">
+
+# Juicebox
 
 A private place for up to ten friends: text channels, direct messages, files, voice calls and screen
 sharing. You run the server, so nobody else has your conversations.
@@ -12,17 +14,17 @@ You need a Linux VPS with a public IP address and systemd (Debian, Ubuntu, Fedor
 smallest one any provider sells is enough, since the server itself uses around 10 MB of memory. Bandwidth
 matters more: every shared screen is sent to each viewer, at up to 10 Mbit/s per viewer.
 
-1. Copy `hearth-server-linux-x86_64.tar.gz` to the VPS (for an ARM server, use the `aarch64` file):
+1. Copy `juicebox-server-linux-x86_64.tar.gz` to the VPS (for an ARM server, use the `aarch64` file):
 
    ```powershell
-   scp release\hearth-server-linux-x86_64.tar.gz root@YOUR-SERVER-IP:
+   scp release\juicebox-server-linux-x86_64.tar.gz root@YOUR-SERVER-IP:
    ```
 
 2. Sign in to the VPS and install it:
 
    ```sh
-   tar xzf hearth-server-linux-x86_64.tar.gz
-   sudo sh hearth-server/install.sh
+   tar xzf juicebox-server-linux-x86_64.tar.gz
+   sudo sh juicebox-server/install.sh
    ```
 
 3. If your provider has its own firewall (Hetzner, AWS, Oracle and others), open port **7700 for both TCP
@@ -34,7 +36,7 @@ If the link shows a private address such as `10.0.0.4`, replace that part with t
 
 ## Invite people
 
-Give everyone the installer, `Hearth_…_x64-setup.exe`. Then click an empty seat at the top of the window
+Give everyone the installer, `Juicebox_…_x64-setup.exe`. Then click an empty seat at the top of the window
 and copy a link. Each link works for one person and lasts seven days.
 
 Windows shows a "Windows protected your PC" warning for the installer, because it isn't signed with a paid
@@ -44,15 +46,15 @@ certificate. People can continue with *More info*, then *Run anyway*.
 
 | To | Run on the VPS |
 | --- | --- |
-| Update | Unpack the new archive and run `sudo sh hearth-server/install.sh` again |
-| See what it is doing | `journalctl -u hearth -f` |
-| Change settings | Edit `/etc/hearth/hearth.toml`, then `systemctl restart hearth` |
-| Reset a password, even the owner's | `sudo -u hearth hearth-server -c /etc/hearth/hearth.toml reset-password NAME` |
+| Update | Unpack the new archive and run `sudo sh juicebox-server/install.sh` again |
+| See what it is doing | `journalctl -u juicebox -f` |
+| Change settings | Edit `/etc/juicebox/juicebox.toml`, then `systemctl restart juicebox` |
+| Reset a password, even the owner's | `sudo -u juicebox juicebox-server -c /etc/juicebox/juicebox.toml reset-password NAME` |
 
 Restarting takes about a second. Apps reconnect on their own, calls included, and messages written in the
 meantime are sent afterwards.
 
-**Backups.** Everything is in `/var/lib/hearth`. The server saves a copy of the database to `backups/`
+**Backups.** Everything is in `/var/lib/juicebox`. The server saves a copy of the database to `backups/`
 every day and keeps seven. Those copies are on the same disk, so also copy the folder somewhere else now
 and then. The most important files are `cert.pem` and `key.pem`: without them, every app has to join again
 with a new link.
@@ -84,26 +86,26 @@ powershell -ExecutionPolicy Bypass -File scripts\release.ps1
 ```
 
 This puts the installer and the server archive into `release\`. The first run downloads the Linux compiler
-(zig) into `%USERPROFILE%\.hearth-build`, and a full build takes several minutes. Add `-Arm` for ARM servers.
+(zig) into `%USERPROFILE%\.juicebox-build`, and a full build takes several minutes. Add `-Arm` for ARM servers.
 
 If this folder is synced by OneDrive or similar, keep build output out of it. Create `.cargo\config.toml`:
 
 ```toml
 [build]
-target-dir = "C:/Users/YOU/.hearth-build/target"
+target-dir = "C:/Users/YOU/.juicebox-build/target"
 ```
 
 ### Working on it
 
 ```powershell
-cargo run -p hearth-server
+cargo run -p juicebox-server
 ```
 
 ```powershell
 cd app; npx tauri dev
 ```
 
-To talk to yourself, start a second copy of the app with `hearth.exe --profile two`. Each profile has its
+To talk to yourself, start a second copy of the app with `juicebox.exe --profile two`. Each profile has its
 own account.
 
 | Folder | What's inside |
@@ -113,6 +115,7 @@ own account.
 | `crates/net` | The app's networking: certificate pinning, reconnecting, file transfer |
 | `app/src-tauri` | The desktop app's Rust side |
 | `app/src` | The interface (Svelte) |
+| `app/src-tauri/icons` | The logo. After changing it, run `node scripts/icons.mjs` |
 
 ### Tests
 
@@ -124,7 +127,7 @@ Runs in a few seconds. `tests/calls.rs` simulates whole calls over bad networks,
 clients against a real server.
 
 ```powershell
-cd app; npm test; npx tauri build --debug --no-bundle; cargo build -p hearth-server; npm run e2e
+cd app; npm test; npx tauri build --debug --no-bundle; cargo build -p juicebox-server; npm run e2e
 ```
 
 Opens two copies of the app and has them chat, call and share a screen, including a server restart in the

@@ -1,9 +1,10 @@
+import { getCurrentWindow } from '@tauri-apps/api/window'
 import * as ipc from './ipc'
 
 export type SharePreset = 'smooth' | 'sharp' | 'light'
 
 const defaults = {
-  theme: 'system' as 'system' | 'dark' | 'light',
+  theme: 'dark' as 'system' | 'dark' | 'light',
   /** Device ids. Empty means whatever Windows uses by default. */
   microphone: '',
   speaker: '',
@@ -44,6 +45,8 @@ export function watchSettings() {
   $effect(() => {
     if (settings.theme === 'system') delete document.documentElement.dataset.theme
     else document.documentElement.dataset.theme = settings.theme
+    // The title bar belongs to Windows and has to be told separately.
+    void getCurrentWindow().setTheme(settings.theme === 'system' ? null : settings.theme)
   })
   $effect(() => void ipc.setCloseToTray(settings.closeToTray))
 }

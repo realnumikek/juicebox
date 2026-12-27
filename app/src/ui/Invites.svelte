@@ -18,7 +18,7 @@
     invites = (await chat.attempt<Invite[]>('list_invites')) ?? []
   }
 
-  /** The saved link has no invite in it: hearth://host:port/#fingerprint */
+  /** The saved link has no invite in it: juicebox://host:port/#fingerprint */
   const linkFor = (invite: Invite) => chat.account!.link.replace('/#', `/${invite.code}#`)
 
   async function copy(invite: Invite) {

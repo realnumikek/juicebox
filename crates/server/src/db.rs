@@ -7,7 +7,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use hearth_proto::*;
+use juicebox_proto::*;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params, params_from_iter};
 use sha2::{Digest, Sha256};
 
@@ -144,7 +144,7 @@ CREATE TRIGGER messages_au AFTER UPDATE OF body ON messages BEGIN
     INSERT INTO messages_fts(rowid, body) VALUES (new.id, new.body);
 END;
 
-INSERT INTO settings VALUES ('name', 'Hearth');
+INSERT INTO settings VALUES ('name', 'Juicebox');
 INSERT INTO channels (kind, name, position, created_at) VALUES
     (0, 'general', 0, unixepoch() * 1000),
     (1, 'Lounge', 1, unixepoch() * 1000);
@@ -167,7 +167,7 @@ impl Db {
         let version: usize = conn.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? as usize;
         anyhow::ensure!(
             version <= MIGRATIONS.len(),
-            "this database was made by a newer version of hearth-server; update the server first"
+            "this database was made by a newer version of juicebox-server; update the server first"
         );
         for (index, sql) in MIGRATIONS.iter().enumerate().skip(version) {
             let tx = conn.transaction()?;

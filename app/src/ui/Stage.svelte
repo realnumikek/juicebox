@@ -80,7 +80,7 @@
   .stage {
     position: relative;
     flex: none;
-    background: #0b110f;
+    background: #000;
   }
   .tiles {
     display: grid;
@@ -95,10 +95,10 @@
     display: grid;
     min-height: 0;
     margin: 0;
-    border-radius: 9px;
+    border-radius: var(--corner);
     overflow: hidden;
     background: #000;
-    color: #e4ece7;
+    color: #f6ecdc;
   }
   video {
     width: 100%;
@@ -132,7 +132,7 @@
   }
   figcaption input {
     width: 90px;
-    accent-color: #e4ece7;
+    accent-color: #f6ecdc;
   }
   figcaption .icon-button {
     color: inherit;
@@ -142,8 +142,8 @@
     color: inherit;
   }
   figcaption .button {
-    background: #e4ece7;
-    color: #18221f;
+    background: #f6ecdc;
+    color: #000;
   }
   .notice {
     position: absolute;

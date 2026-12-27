@@ -6,7 +6,7 @@ use std::{
 };
 
 use axum::extract::ws::Utf8Bytes;
-use hearth_proto::*;
+use juicebox_proto::*;
 use tokio::sync::{mpsc, watch};
 
 use crate::sfu::Notice;

@@ -42,7 +42,7 @@
 <style>
   code {
     padding: 1px 5px;
-    border-radius: 5px;
+    border-radius: var(--corner);
     background: var(--panel);
     font-family: var(--mono);
     font-size: 0.92em;
@@ -56,7 +56,7 @@
     display: block;
     max-height: 420px;
     padding: 11px 14px;
-    border-radius: 10px;
+    border-radius: var(--corner);
     overflow: auto;
     white-space: pre;
   }
@@ -86,24 +86,24 @@
     text-decoration-color: currentColor;
   }
   .mention {
-    color: var(--seat, var(--live-ink));
-    font-weight: 650;
+    color: var(--seat, var(--juice-ink));
+    font-weight: 600;
   }
   .mention.me {
     padding: 0 4px;
-    border-radius: 5px;
-    background: color-mix(in oklab, var(--live) 24%, transparent);
-    color: var(--live-ink);
+    border-radius: var(--corner);
+    background: color-mix(in oklab, var(--juice) 24%, transparent);
+    color: var(--juice-ink);
   }
   .spoiler {
-    border-radius: 5px;
+    border-radius: var(--corner);
     background: var(--soft);
   }
   .spoiler span {
     visibility: hidden;
   }
   .revealed {
-    border-radius: 5px;
+    border-radius: var(--corner);
     background: var(--raised);
   }
 </style>

@@ -1,6 +1,6 @@
 [package]
-name = "hearth"
-description = "Hearth desktop app"
+name = "juicebox"
+description = "Juicebox desktop app"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,8 +11,8 @@ publish.workspace = true
 tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
-hearth-proto.workspace = true
-hearth-net.workspace = true
+juicebox-proto.workspace = true
+juicebox-net.workspace = true
 tauri = { version = "2.13", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-dialog = "2"

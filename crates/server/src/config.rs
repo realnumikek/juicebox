@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use hearth_proto::DEFAULT_PORT;
+use juicebox_proto::DEFAULT_PORT;
 use serde::Deserialize;
 
-/// `hearth.toml`. Every setting has a default, so an empty or missing file is fine.
+/// `juicebox.toml`. Every setting has a default, so an empty or missing file is fine.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
@@ -34,9 +34,9 @@ impl Default for Config {
 }
 
 impl Config {
-    /// Loads `path`, or `hearth.toml` in the current directory if it exists.
+    /// Loads `path`, or `juicebox.toml` in the current directory if it exists.
     pub fn load(path: Option<&Path>) -> Result<Self> {
-        let default = Path::new("hearth.toml");
+        let default = Path::new("juicebox.toml");
         let path = match path {
             Some(path) => path,
             None if default.exists() => default,

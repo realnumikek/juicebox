@@ -12,7 +12,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use hearth_proto::{ApiError, ChannelId, ErrorCode, Slot, SlotKind, UserId, VoiceEnd, VoiceLayout};
+use juicebox_proto::{ApiError, ChannelId, ErrorCode, Slot, SlotKind, UserId, VoiceEnd, VoiceLayout};
 use str0m::{
     Candidate, Event, Input, Output, Rtc,
     bwe::{Bitrate, BweKind},
