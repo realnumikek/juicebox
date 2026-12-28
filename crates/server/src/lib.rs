@@ -143,6 +143,13 @@ impl Server {
         owner_link(&self.app.db, &self.app.config, self.port, self.fingerprint).await
     }
 
+    /// Identifies this server without letting anyone in. Members sign in with it, and an app can be built
+    /// for it.
+    pub fn address_link(&self) -> JoinLink {
+        let host = guess_host(&self.app.config);
+        JoinLink { host, port: self.port, invite: String::new(), fingerprint: self.fingerprint }
+    }
+
     /// Runs until the listener fails.
     pub async fn wait(&mut self) -> Result<()> {
         (&mut self.serving).await?.context("serving")
@@ -162,6 +169,10 @@ pub async fn owner_link(
     port: u16,
     fingerprint: [u8; 32],
 ) -> Result<Option<JoinLink>> {
+    // Already settled in the configuration, so no link may hand it out to someone else.
+    if !config.discord_client_id.trim().is_empty() && !config.discord_owner_id.trim().is_empty() {
+        return Ok(None);
+    }
     let code = auth::random_code(12);
     let invite = db
         .call(move |tx| {
@@ -195,13 +206,15 @@ pub fn guess_host(config: &Config) -> String {
 
 /// Binds TCP and UDP to the same port, for IPv4 and IPv6 alike where the machine has both.
 fn bind(port: u16) -> Result<(TcpListener, UdpSocket)> {
-    // Port 0 (used by tests) picks a free TCP port whose UDP twin may be taken, so try a few.
+    // Port 0 (used by tests) means any port that is free for both. Windows keeps blocks of the ports it
+    // would hand out for itself, so pick from below that range.
     let attempts = if port == 0 { 20 } else { 1 };
     let mut last = None;
     for _ in 0..attempts {
+        let port = if port == 0 { rand::random_range(20_000..45_000) } else { port };
         let result = bind_socket(port, Type::STREAM, Protocol::TCP).and_then(|tcp| {
             let tcp: TcpListener = tcp.into();
-            let udp = bind_socket(tcp.local_addr()?.port(), Type::DGRAM, Protocol::UDP)?;
+            let udp = bind_socket(port, Type::DGRAM, Protocol::UDP)?;
             Ok((tcp, udp.into()))
         });
         match result {

@@ -103,6 +103,17 @@ pub fn current_account(state: tauri::State<State>) -> Option<AccountInfo> {
     })
 }
 
+/// The link of the server that this copy of the app was made for, if there is one.
+#[tauri::command]
+pub fn home_server() -> Option<String> {
+    // For tests, which must never end up on the real server.
+    let link = std::env::var("JUICEBOX_SERVER").unwrap_or_else(|_| env!("JUICEBOX_HOME").to_owned());
+    let mut link: JoinLink = link.parse().ok()?;
+    // Everybody gets the same app, and an invite would only work for the first of them.
+    link.invite.clear();
+    Some(link.to_string())
+}
+
 /// Contacts the server behind a link, which also proves that it is the right one.
 #[tauri::command]
 pub async fn check_link(link: String) -> Answer<LinkInfo> {

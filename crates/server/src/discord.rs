@@ -1,5 +1,5 @@
 //! Asks Discord who someone is. Discord only vouches for the account. Whether it may come in is
-//! decided here, by invites.
+//! decided here, by invites or by whether it is on a certain Discord server.
 
 use std::{sync::Arc, time::Duration};
 
@@ -8,6 +8,7 @@ use juicebox_proto::{
     ApiError, ErrorCode,
     discord::{self, REDIRECT},
 };
+use reqwest::StatusCode;
 use serde::Deserialize;
 
 use crate::config::Config;
@@ -15,6 +16,9 @@ use crate::config::Config;
 pub struct Discord {
     http: reqwest::Client,
     pub client_id: String,
+    /// The Discord server whose members get in without an invite.
+    pub server_id: Option<String>,
+    owner_id: String,
     api: String,
     cdn: String,
 }
@@ -27,6 +31,17 @@ pub struct Identity {
     pub name: String,
     /// Address of their picture, if they have one.
     pub picture: Option<String>,
+    access: Access,
+}
+
+/// Lets us ask about the account for a few days. Never stored, and never written to the log.
+#[derive(Clone, PartialEq, Eq)]
+struct Access(String);
+
+impl std::fmt::Debug for Access {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Access")
+    }
 }
 
 #[derive(Deserialize)]
@@ -59,10 +74,19 @@ fn unreachable(error: reqwest::Error) -> ApiError {
 impl Discord {
     /// `None` if Discord isn't set up, in which case people sign in with passwords.
     pub fn new(config: &Config) -> Result<Option<Self>> {
-        let client_id = config.discord_client_id.trim().to_owned();
+        let [client_id, server_id, owner_id] =
+            [&config.discord_client_id, &config.discord_server_id, &config.discord_owner_id]
+                .map(|id| id.trim().to_owned());
         if client_id.is_empty() {
             return Ok(None);
         }
+        for (name, id) in [("discord_server_id", &server_id), ("discord_owner_id", &owner_id)] {
+            ensure!(id.is_empty() || discord::valid_id(id), "{name} should be a long number");
+        }
+        ensure!(
+            server_id.is_empty() || !owner_id.is_empty(),
+            "discord_server_id also needs discord_owner_id, or nobody would be in charge"
+        );
         ensure!(
             discord::valid_id(&client_id),
             "discord_client_id should be the long number called \"Application ID\" in Discord's Developer Portal"
@@ -83,11 +107,38 @@ impl Discord {
             .user_agent(concat!("DiscordBot (https://discord.com, ", env!("CARGO_PKG_VERSION"), ")"))
             .build()
             .context("preparing the connection to Discord")?;
-        Ok(Some(Self { http, client_id, api: config.discord_api.clone(), cdn: config.discord_cdn.clone() }))
+        Ok(Some(Self {
+            http,
+            client_id,
+            server_id: Some(server_id).filter(|id| !id.is_empty()),
+            owner_id,
+            api: config.discord_api.clone(),
+            cdn: config.discord_cdn.clone(),
+        }))
     }
 
-    /// Trades the one-time code for the account it belongs to. The access token that comes with it
-    /// could only read the same name and picture again, and is dropped right away.
+    pub fn is_owner(&self, who: &Identity) -> bool {
+        !self.owner_id.is_empty() && who.id == self.owner_id
+    }
+
+    /// Whether they are on the Discord server whose members get in without an invite.
+    pub async fn is_member(&self, who: &Identity) -> Result<bool, ApiError> {
+        let Some(server) = &self.server_id else { return Ok(false) };
+        let address = format!("{}/users/@me/guilds/{server}/member", self.api);
+        let answer = self.http.get(address).bearer_auth(&who.access.0).send().await.map_err(unreachable)?;
+        match answer.status() {
+            status if status.is_success() => Ok(true),
+            StatusCode::NOT_FOUND => Ok(false),
+            // Older apps don't ask for permission to look this up.
+            StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => {
+                tracing::warn!("Discord won't say whether someone is a member: {}", answer.status());
+                Ok(false)
+            }
+            _ => answer.error_for_status().map(|_| false).map_err(unreachable),
+        }
+    }
+
+    /// Trades the one-time code for the account it belongs to.
     pub async fn identify(&self, code: &str, verifier: &str) -> Result<Identity, ApiError> {
         let form = [
             ("grant_type", "authorization_code"),
@@ -116,7 +167,7 @@ impl Discord {
         }
         let token: Token = answer.json().await.map_err(unreachable)?;
 
-        let request = self.http.get(format!("{}/users/@me", self.api)).bearer_auth(token.access_token);
+        let request = self.http.get(format!("{}/users/@me", self.api)).bearer_auth(&token.access_token);
         let answer =
             request.send().await.and_then(reqwest::Response::error_for_status).map_err(unreachable)?;
         let account: Account = answer.json().await.map_err(unreachable)?;
@@ -128,7 +179,8 @@ impl Discord {
             .filter(|hash| hash.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
             .map(|hash| format!("{}/avatars/{}/{hash}.png?size=256", self.cdn, account.id));
         let name = account.global_name.filter(|n| !n.trim().is_empty()).unwrap_or(account.username.clone());
-        Ok(Identity { id: account.id, username: account.username, name, picture })
+        let access = Access(token.access_token);
+        Ok(Identity { id: account.id, username: account.username, name, picture, access })
     }
 
     /// Downloads a picture. People can set another one later, so a failure isn't worth more than a

@@ -30,7 +30,7 @@ export class DemoServer {
   /** `silent` never answers, `down` refuses, `up` works. */
   state: 'up' | 'down' | 'silent' = 'up'
   signedIn = true
-  link: LinkInfo = { name: 'juicebox', host: '203.0.113.5', has_invite: true, discord: '139444103933014847' }
+  link: LinkInfo = { name: 'juicebox', host: '203.0.113.5', has_invite: true, discord: '139444103933014847', discord_members: true }
   /** Requests that fail, by name. */
   failing: Record<string, ApiError> = {}
 

@@ -8,6 +8,7 @@ use std::{
 
 use axum::{
     Form, Json, Router,
+    extract::Path,
     http::{HeaderMap, StatusCode},
     routing::{get, post},
 };
@@ -197,6 +198,8 @@ impl Client {
 }
 
 const APPLICATION: &str = "139444103933014847";
+/// A Discord server, as Discord uses the word.
+const COMMUNITY: &str = "300000000000000001";
 
 /// Stands in for Discord and is just as strict: codes work once, only for the application and
 /// address they were made for, and only with the right verifier.
@@ -238,7 +241,17 @@ impl Discord {
                 "avatar": (account == "alice").then_some("a_0123abcd"),
             }))
         };
+        // Only alice and bob are on this Discord server.
+        let member = |Path(server): Path<String>, headers: HeaderMap| async move {
+            let on_it = matches!(headers["authorization"].to_str().unwrap(), "Bearer alice" | "Bearer bob");
+            if server == COMMUNITY && on_it {
+                (StatusCode::OK, Json(json!({ "nick": null, "roles": [] })))
+            } else {
+                (StatusCode::NOT_FOUND, Json(json!({ "message": "Unknown Guild", "code": 10004 })))
+            }
+        };
         let router = Router::new()
+            .route("/api/users/@me/guilds/{server}/member", get(member))
             .route("/api/oauth2/token", post(token))
             .route("/api/users/@me", get(me))
             .route("/cdn/avatars/{id}/{file}", get(|| async { PICTURE }));
@@ -330,6 +343,47 @@ async fn a_discord_account_alone_opens_nothing() {
     let invite = alice.ok(json!({"op": "create_invite"})).await["code"].as_str().unwrap().to_owned();
     let back = api.discord(&discord.sign_in(&host, "bob", &invite)).await.unwrap();
     assert_eq!(back.user, bob.user);
+}
+
+#[tokio::test]
+async fn members_of_the_discord_server_get_in_without_an_invite() {
+    let discord = Discord::start().await;
+    let dir = tempfile::tempdir().unwrap();
+    let config = Config {
+        discord_client_id: APPLICATION.into(),
+        discord_server_id: COMMUNITY.into(),
+        // The account that the stand-in gives to "charlie", who isn't on the Discord server.
+        discord_owner_id: "200000000000000007".into(),
+        discord_api: format!("{}/api", discord.base),
+        discord_cdn: format!("{}/cdn", discord.base),
+        ..Host::config(&dir, 0)
+    };
+    let host = Host { server: Server::start(config.clone()).await.unwrap(), dir };
+    let api = host.api();
+    assert!(api.info().await.unwrap().discord_members);
+    assert!(host.server.owner_link().await.unwrap().is_none(), "the owner is already known");
+
+    // Whoever comes first doesn't become the owner.
+    let bob = api.discord(&discord.sign_in(&host, "bob", "")).await.unwrap();
+    let owner = api.discord(&discord.sign_in(&host, "charlie", "")).await.unwrap();
+    let mut owner = Client::connect(host.api(), owner).await;
+    let roles: Vec<_> = owner.ready["users"].as_array().unwrap().iter().map(|u| u["role"].clone()).collect();
+    assert_eq!(roles, ["member", "owner"]);
+
+    let error = api.discord(&discord.sign_in(&host, "stranger", "")).await.unwrap_err();
+    assert_eq!(error.code, ErrorCode::Forbidden);
+    let invite = owner.ok(json!({"op": "create_invite"})).await["code"].as_str().unwrap().to_owned();
+    api.discord(&discord.sign_in(&host, "stranger", &invite)).await.unwrap();
+
+    // Being on the Discord server doesn't undo being removed. An invite does.
+    owner.ok(json!({"op": "remove_member", "user": bob.user})).await;
+    let error = api.discord(&discord.sign_in(&host, "bob", "")).await.unwrap_err();
+    assert!(error.msg.contains("removed"), "{error}");
+    let invite = owner.ok(json!({"op": "create_invite"})).await["code"].as_str().unwrap().to_owned();
+    assert_eq!(api.discord(&discord.sign_in(&host, "bob", &invite)).await.unwrap().user, bob.user);
+
+    let nobody = Config { discord_owner_id: String::new(), ..config };
+    assert!(Server::start(nobody).await.is_err(), "nobody would be in charge");
 }
 
 #[tokio::test]

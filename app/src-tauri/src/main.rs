@@ -73,6 +73,7 @@ fn main() {
         .register_asynchronous_uri_scheme_protocol("media", files::serve)
         .invoke_handler(tauri::generate_handler![
             account::current_account,
+            account::home_server,
             account::check_link,
             account::register,
             account::login,

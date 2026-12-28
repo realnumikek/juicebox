@@ -6,6 +6,8 @@
   import { errorText, type ApiError } from '../lib/types'
   import Slice from './Slice.svelte'
 
+  /** The server this app was made for. With one, nobody has to paste anything. */
+  let home = $state<string | null>()
   let link = $state('')
   let server = $state<ipc.LinkInfo | null>(null)
   let mode = $state<'join' | 'sign-in'>('join')
@@ -43,6 +45,24 @@
       mode = server.has_invite ? 'join' : 'sign-in'
     })
 
+  void ipc.homeServer().then(goHome)
+
+  function goHome(found: string | null) {
+    home = found
+    server = null
+    error = ''
+    if (!found) return
+    link = found
+    void check()
+  }
+
+  /** For someone with an invite, or for another server. */
+  function pasteLink() {
+    home = null
+    server = null
+    link = error = ''
+  }
+
   const enter = () =>
     run(async () => {
       if (mode === 'join') await ipc.register(link, username, password, name)
@@ -70,32 +90,45 @@
 
   <div class="form">
     {#if !server}
-      <form onsubmit={(e) => (e.preventDefault(), check())}>
-        <h1>Paste your invite link to join</h1>
-        <p class="hint">Real Juicers Only.</p>
-        <label class="field">
-          <span>Link</span>
-          <!-- svelte-ignore a11y_autofocus -->
-          <input class="input" bind:value={link} placeholder="juicebox://…" autofocus spellcheck="false" />
-        </label>
-        {#if error}<p class="error" role="alert">{error}</p>{/if}
-        <button class="button primary" disabled={busy || !link.trim()}>{busy ? 'Connecting…' : 'Continue'}</button>
-      </form>
+      {#if home}
+        <form onsubmit={(e) => (e.preventDefault(), check())}>
+          <h1>real juice shit, global</h1>
+          {#if busy}
+            <p class="hint">Connecting…</p>
+          {:else}
+            <p class="error" role="alert">{error}</p>
+            <button class="button primary">Try again</button>
+            <div class="switch"><button type="button" onclick={pasteLink}>Use an invite link</button></div>
+          {/if}
+        </form>
+      {:else if home === null}
+        <form onsubmit={(e) => (e.preventDefault(), check())}>
+          <h1>Paste your invite link to join</h1>
+          <p class="hint">Real Juicers Only.</p>
+          <label class="field">
+            <span>Link</span>
+            <!-- svelte-ignore a11y_autofocus -->
+            <input class="input" bind:value={link} placeholder="juicebox://…" autofocus spellcheck="false" />
+          </label>
+          {#if error}<p class="error" role="alert">{error}</p>{/if}
+          <button class="button primary" disabled={busy || !link.trim()}>{busy ? 'Connecting…' : 'Continue'}</button>
+        </form>
+      {/if}
     {:else if server.discord}
       <form onsubmit={(e) => (e.preventDefault(), enterWithDiscord())}>
-        <h1>{server.has_invite ? `real juice shit, global   ` : `Sign in to juicebox`}</h1>
+        <h1>{server.has_invite || home ? `real juice shit, global   ` : `Sign in to juicebox`}</h1>
         {#if busy}
           <p>Continue in your browser. </p>
           <button type="button" class="button" onclick={cancel}>Cancel</button>
         {:else}
           <p class="hint">
-            juicebox sees your Discord name, ID and picture, nothing else. It can't login to your account (message for Donovan and Levi).
+            juicebox sees your Discord name, ID{server.discord_members ? `, picture and whether you're on our server` : ` and picture`}, nothing else. It can't login to your account (message for Donovan and Levi).
           </p>
           {#if error}<p class="error" role="alert">{error}</p>{/if}
           <!-- svelte-ignore a11y_autofocus -->
           <button class="button primary" autofocus>Continue with Discord</button>
           <div class="switch">
-            <button type="button" onclick={() => ((server = null), (error = ''))}>Use a different link</button>
+            <button type="button" onclick={pasteLink}>{home ? 'Use an invite link' : 'Use a different link'}</button>
           </div>
         {/if} 
       </form>
@@ -144,7 +177,7 @@
               {mode === 'join' ? 'I already have an account' : "I'm new here"}
             </button>
           {/if}
-          <button type="button" onclick={() => ((server = null), (error = ''))}>Use a different link</button>
+          <button type="button" onclick={pasteLink}>Use a different link</button>
         </div>
       </form>
     {/if}

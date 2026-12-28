@@ -64,7 +64,9 @@ async function freePort() {
 
 // ---- a stand-in for Discord ----------------------------------------------------------------
 
-// With E2E_DISCORD=1 people sign in with Discord instead of a password.
+// With E2E_DISCORD=1 the app already knows its server, and people sign in with Discord. Alice runs the
+// server, and Bob gets in because he is on her Discord server. Without it, they paste links and choose
+// passwords.
 const discord = process.env.E2E_DISCORD && {
   /** What the next person does on Discord's page: approve, decline, or leave it open. */
   answer: 'approve',
@@ -121,6 +123,9 @@ if (discord) {
       return grant?.challenge === proof ? json(200, { access_token: grant.person }) : json(400, { error: 'invalid_grant' })
     }
     if (url.pathname === '/api/users/@me') return json(200, discord.people[request.headers.authorization.slice(7)])
+    if (url.pathname === '/api/users/@me/guilds/300000000000000001/member') {
+      return request.headers.authorization === 'Bearer bob' ? json(200, { nick: null, roles: [] }) : json(404, { code: 10004 })
+    }
     if (url.pathname.startsWith('/cdn/')) return response.end(png(64, [255, 165, 0]))
     response.writeHead(404).end()
   })
@@ -142,7 +147,7 @@ const config = join(work, 'juicebox.toml')
 const host = wsl ? linux('hostname', '-I').split(' ')[0] : '127.0.0.1'
 const data = wsl ? linuxData : join(work, 'data')
 writeFileSync(config, `port = ${port}\ndata_dir = '${data}'\npublic_host = "${host}"\n${
-  discord ? `discord_client_id = "139444103933014847"\ndiscord_api = "${discord.base}/api"\ndiscord_cdn = "${discord.base}/cdn"\n` : ''
+  discord ? `discord_client_id = "139444103933014847"\ndiscord_server_id = "300000000000000001"\ndiscord_owner_id = "${discord.people.alice.id}"\ndiscord_api = "${discord.base}/api"\ndiscord_cdn = "${discord.base}/cdn"\n` : ''
 }`)
 
 function stopServer() {
@@ -243,12 +248,15 @@ class App {
     this.child = spawn(join(target, build, 'juicebox.exe'), ['--profile', `e2e${this.name}`], {
       env: {
         ...process.env,
+        // Never the real server that this copy may have been built for.
+        JUICEBOX_SERVER: discord ? link : '',
         ...(discord && { JUICEBOX_DISCORD: `${discord.base}/${this.name}` }),
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [
           `--remote-debugging-port=${debugPort}`, '--use-fake-device-for-media-stream', '--mute-audio',
           // The two windows cover each other, and Windows would freeze the one below.
           '--disable-backgrounding-occluded-windows',
-          `--auto-select-window-capture-source-by-title="juicebox (e2e${this.name})"`,
+          // Alice shares Bob's window. An app that captures itself tends to freeze.
+          `--auto-select-window-capture-source-by-title="juicebox (e2e${this.name === 'alice' ? 'bob' : 'alice'})"`,
           '--autoplay-policy=no-user-gesture-required',
         ].join(' '),
       },
@@ -372,7 +380,7 @@ class App {
     try {
       await this.click('Settings')
       await this.click('Sign out')
-      await this.read('Paste your invite link', 6000)
+      await this.read(discord ? 'nothing else. It can' : 'Paste your invite link', 8000)
     } catch (error) {
       log(`note: ${this.name} couldn't sign out (${error.message})`)
     }
@@ -401,20 +409,16 @@ process.on('exit', () => [alice.child, bob.child, server].forEach((child) => chi
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1))
 const alice = new App('alice')
 const bob = new App('bob')
-let failure
+let failure, link
 
 try {
-  const link = await until('the owner link', () => /juicebox:\/\/\S+/.exec(server.output)?.[0])
+  link = await until('the owner link', () => /juicebox:\/\/\S+/.exec(server.output)?.[0])
   await Promise.all([alice.launch(), bob.launch()])
 
   // Joining
   await alice.shot('0-start')
-  await alice.fill('Link', 'https://example.com')
-  await alice.click('Continue')
-  await alice.read("That isn't a juicebox link")
-  await alice.fill('Link', link)
-  await alice.click('Continue')
   if (discord) {
+    // Nothing to paste: the button is there as soon as the server answers
     await alice.read('nothing else. It can')
     await sleep(1200)
     await alice.shot('1-join')
@@ -429,7 +433,7 @@ try {
     discord.answer = 'decline'
     await alice.click('Continue with Discord')
     await alice.read('You cancelled signing in on Discord')
-    check(discord.asked.scope === 'identify' && discord.asked.code_challenge_method === 'S256', 'Discord is asked for name and picture only')
+    check(discord.asked.scope === 'identify guilds.members.read' && discord.asked.code_challenge_method === 'S256', 'Discord is asked for name, picture and membership only')
     // Someone else's website trying to slip in an answer of its own
     discord.answer = 'leave'
     await alice.click('Continue with Discord')
@@ -442,6 +446,11 @@ try {
     discord.answer = 'approve'
     await alice.click('Continue with Discord')
   } else {
+    await alice.fill('Link', 'https://example.com')
+    await alice.click('Continue')
+    await alice.read("That isn't a juicebox link")
+    await alice.fill('Link', link)
+    await alice.click('Continue')
     await alice.fill('Your name', 'Alice Ågren')
     await sleep(1200) // for the logo to light up
     await alice.shot('1-join')
@@ -449,23 +458,23 @@ try {
     await alice.click('Join')
   }
   await alice.read('Write the first message', 20_000)
-  check(true, 'the owner can join with the first link')
+  check(true, discord ? 'the owner gets in without any link' : 'the owner can join with the first link')
 
-  await alice.click('Invite someone to seat 2')
-  await alice.click('Copy a new link')
-  const invite = await until('the invite', () => alice.eval('window.__copied'))
-  await alice.key('Escape', 'Escape', 27)
-  await bob.fill('Link', invite)
-  await bob.click('Continue')
   if (discord) await bob.click('Continue with Discord')
   else {
+    await alice.click('Invite someone to seat 2')
+    await alice.click('Copy a new link')
+    const invite = await until('the invite', () => alice.eval('window.__copied'))
+    await alice.key('Escape', 'Escape', 27)
+    await bob.fill('Link', invite)
+    await bob.click('Continue')
     await bob.fill('Your name', 'Bob')
     await bob.fill('Password', 'password123')
     await bob.click('Join')
   }
   await bob.see('.composer')
   await alice.see('[aria-label^="Bob, online"]')
-  check(true, 'a friend can join with an invite and shows up at once')
+  check(true, discord ? 'a friend from the Discord server gets in the same way' : 'a friend can join with an invite and shows up at once')
 
   if (discord) {
     await until("Bob's Discord picture", () => alice.eval(`document.querySelector('[aria-label^="Bob"] img')?.naturalWidth > 0`))
@@ -572,7 +581,7 @@ try {
   await until('the first picture', async () => (await bob.eval(`__inbound('video')`))[0]?.framesDecoded > 0)
   const delay = Math.round(performance.now() - asked)
   check(delay < 3000, `a still screen appears ${delay} ms after pressing Watch`)
-  await alice.eval(animate)
+  await bob.eval(animate)
   const video = await until('video frames', async () => {
     const [stream] = await bob.eval(`__inbound('video')`)
     return stream?.framesDecoded > 90 && stream
@@ -664,15 +673,13 @@ try {
   check(true, 'and gets in as soon as the server is back')
 
   if (discord) {
-    // Like on a new PC: the same button, with a link that has no invite left in it
+    // Like on a new PC
     await bob.click('Settings')
     await bob.click('Sign out')
-    await bob.fill('Link', invite)
-    await bob.click('Continue')
     await bob.click('Continue with Discord')
     await bob.see('.composer')
     await bob.read('general')
-    check(true, 'signing in again needs no new invite')
+    check(true, 'signing in again takes one click')
   }
 
   const problems = [...alice.problems, ...bob.problems]

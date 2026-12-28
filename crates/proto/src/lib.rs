@@ -459,6 +459,9 @@ pub struct ServerInfo {
     /// Id of the Discord application to sign in with. `None` means usernames and passwords.
     #[serde(default)]
     pub discord: Option<String>,
+    /// Whoever is on a certain Discord server gets in without an invite.
+    #[serde(default)]
+    pub discord_members: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

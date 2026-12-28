@@ -18,13 +18,19 @@ pub const REDIRECT: &str = "http://127.0.0.1:47613/callback";
 pub const REDIRECT_PORT: u16 = 47613;
 pub const AUTHORIZE: &str = "https://discord.com/oauth2/authorize";
 
+/// What the app asks Discord for: the account's name and picture and, if the server lets in the members
+/// of a Discord server, whether the account is one.
+pub fn scope(members: bool) -> &'static str {
+    if members { "identify guilds.members.read" } else { "identify" }
+}
+
 /// `POST /api/discord`
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiscordBody {
     /// What Discord sent back with the browser. Works once, for a few minutes.
     pub code: String,
     pub seed: String,
-    /// Only needed the first time. Empty when the link had none.
+    /// Only needed the first time, if at all. Empty when the link had none.
     #[serde(default)]
     pub invite: String,
 }
@@ -43,7 +49,7 @@ pub fn challenge(verifier: &str) -> String {
     URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
 }
 
-/// Application ids are plain numbers. Checked because it becomes part of a web address.
+/// Discord's ids are plain numbers. Checked because they become part of a web address.
 pub fn valid_id(id: &str) -> bool {
     (15..=22).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit())
 }

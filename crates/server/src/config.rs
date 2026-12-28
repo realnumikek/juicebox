@@ -21,6 +21,10 @@ pub struct Config {
     /// The "Application ID" from Discord's Developer Portal. It isn't secret. With it, people sign in
     /// with Discord. Without it, they choose a username and password.
     pub discord_client_id: String,
+    /// The id of a Discord server. Its members get in without an invite while seats are free.
+    pub discord_server_id: String,
+    /// The Discord account id of the person who runs this. They always get in, as the owner.
+    pub discord_owner_id: String,
     /// Where Discord is. Only the tests change this.
     pub discord_api: String,
     pub discord_cdn: String,
@@ -36,6 +40,8 @@ impl Default for Config {
             max_storage_gb: 10,
             backups: 7,
             discord_client_id: String::new(),
+            discord_server_id: String::new(),
+            discord_owner_id: String::new(),
             discord_api: "https://discord.com/api/v10".into(),
             discord_cdn: "https://cdn.discordapp.com".into(),
         }

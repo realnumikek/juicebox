@@ -12,7 +12,8 @@ sharing. You run the server, so nobody else has your conversations.
 
 ### 1. Let people sign in with Discord
 
-Discord only tells the server who someone is. Your invites decide who gets in.
+Discord only tells the server who someone is. You decide who gets in: everyone on your Discord server, or
+only people with an invite.
 
 1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and pick an application,
    or create one. Its name and picture are what people see when they approve.
@@ -22,8 +23,12 @@ Discord only tells the server who someone is. Your invites decide who gets in.
    http://127.0.0.1:47613/callback
    ```
 
-3. Copy the **Application ID** from **General Information**. That is all the server needs. It isn't secret, and
-   there is no client secret to look after.
+3. On the same page, turn on **Public Client**. The app can't keep a secret, so it proves itself in another
+   way (PKCE), which Discord only accepts with this switch on.
+4. Copy the **Application ID** from **General Information**. It isn't secret, and there is no client secret to
+   look after.
+5. To let in everyone from your Discord server, you also need its ID and the ID of your own account. In
+   Discord, turn on **Settings, Advanced, Developer Mode**, then right-click the server and your name.
 
 You can skip this. People then choose a username and password instead.
 
@@ -53,10 +58,38 @@ The installer prints your join link. **Whoever uses that first link becomes the 
 
 If the link shows a private address such as `10.0.0.4`, replace that part with the VPS's public IP.
 
+To let in everyone from your Discord server, fill in `discord_server_id` and `discord_owner_id` in
+`/etc/juicebox/juicebox.toml` and run `systemctl restart juicebox`.
+
+### Or on a shared host without root, such as Ultra.cc
+
+This keeps everything in `~/juicebox` and runs it as your own systemd service. Pick a port that belongs to you
+(on Ultra.cc, `app-ports free` lists them).
+
+```sh
+tar xzf juicebox-server-linux-x86_64.tar.gz
+sh juicebox-server/install-user.sh --port PORT --host YOUR-HOST \
+    --discord APPLICATION_ID --members DISCORD_SERVER_ID --owner YOUR_DISCORD_ID
+```
+
+To update, unpack a newer archive and run `sh juicebox-server/install-user.sh` without options. The settings are
+in `~/juicebox/juicebox.toml`, and `journalctl --user -u juicebox` shows what the server is doing.
+
+## Make an app that knows your server
+
+Then your friends only press **Continue with Discord**. The server writes its own link to the log when it
+starts (`members sign in with juicebox://…`). Put that link into a file called `juicebox.link` next to
+`Cargo.toml`, and build the installer. Git ignores the file, so your address stays private.
+
 ## Invite people
 
-Give everyone the installer, `juicebox_…_x64-setup.exe`. Then click an empty seat at the top of the window
-and copy a link. Each link works for one person and lasts seven days.
+Give everyone the installer, `juicebox_…_x64-setup.exe`.
+
+Someone who isn't on your Discord server needs an invite: click an empty seat at the top of the window and copy
+a link. Each link works for one person and lasts seven days.
+
+Whoever you remove stays out until you invite them again, even if they are on the Discord server. The other way
+round, leaving the Discord server doesn't remove anyone who is already in.
 
 Windows shows a "Windows protected your PC" warning for the installer, because it isn't signed with a paid
 certificate. People can continue with *More info*, then *Run anyway*.
@@ -84,8 +117,8 @@ with a new link.
 - All traffic is encrypted: TLS 1.3 for chat and files, DTLS-SRTP for calls.
 - A join link contains the fingerprint of your server's certificate. The app talks to that exact server and
   refuses any other.
-- With Discord sign-in, the server learns each person's Discord name, ID and picture. It can't read their
-  Discord messages or see their servers, and Discord never sees anything said here. Each sign-in is tied to
+- With Discord sign-in, the server learns each person's Discord name, ID and picture, and whether they are on
+  your Discord server. It can't read their Discord messages or list their other servers, and Discord never sees anything said here. Each sign-in is tied to
   your server's certificate, so another server can't reuse it to get into yours.
 - Without Discord, passwords are stored as Argon2id hashes.
 - Direct messages are hidden from everyone else, admins included.
@@ -168,7 +201,7 @@ cd app; npm test; npx tauri build --debug --no-bundle; cargo build -p juicebox-s
 ```
 
 Opens two copies of the app and has them chat, call and share a screen, including a server restart in the
-middle. With `E2E_DISCORD=1` they sign in with a stand-in for Discord. Set `E2E_WSL` to the name of a WSL
+middle. With `E2E_DISCORD=1` the app knows its server and they sign in with a stand-in for Discord. Set `E2E_WSL` to the name of a WSL
 distribution to run the Linux server in it instead.
 
 ```powershell

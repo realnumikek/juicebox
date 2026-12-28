@@ -108,6 +108,7 @@ async fn info(State(app): State<App>) -> Answer<Json<ServerInfo>> {
         version: env!("CARGO_PKG_VERSION").into(),
         protocol: PROTOCOL,
         discord: app.discord.as_ref().map(|d| d.client_id.clone()),
+        discord_members: app.discord.as_ref().is_some_and(|d| d.server_id.is_some()),
     }))
 }
 
@@ -171,7 +172,8 @@ fn passwords_allowed(app: &App) -> Result<(), ApiError> {
     }
 }
 
-/// Signs a member in, or lets someone new in with an invite.
+/// Signs a member in, or lets someone new in: with an invite, or because they are on the right Discord
+/// server.
 async fn discord_sign_in(
     State(app): State<App>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
@@ -187,23 +189,36 @@ async fn discord_sign_in(
 
     let (username, name) = (auth::username_from(&who.username), auth::name_from(&who.name));
     let invite = body.invite.trim().to_lowercase();
+    let id = who.id.clone();
+    let entry = if app.db.call(move |tx| db::discord_user(tx, &id)).await?.is_some() {
+        None
+    } else if discord.is_owner(&who) {
+        Some(db::Entry::Owner)
+    } else if !invite.is_empty() {
+        Some(db::Entry::Invite(invite))
+    } else if discord.is_member(&who).await? {
+        Some(db::Entry::Member)
+    } else {
+        let msg = match discord.server_id {
+            Some(_) => "You're not a valid member. Loser.",
+            None => "Your Discord account isn't a member here yet. Ask for an invite link.",
+        };
+        return Err(ApiError::new(ErrorCode::Forbidden, msg).into());
+    };
+
     let token = auth::random_code(48);
     let (new_token, id) = (token.clone(), who.id.clone());
     let (user, is_new) = app
         .db
         .call(move |tx| {
-            let known = db::discord_user(tx, &id)?;
-            let is_new = known.is_none();
-            let user = match known {
-                Some(user) => user,
-                None if invite.is_empty() => {
-                    return Err(ApiError::new(
-                        ErrorCode::Forbidden,
-                        "Your Discord account isn't a member here yet. Ask for an invite link.",
-                    )
-                    .into());
+            // Looked up again, since the same person may have come in on another PC meanwhile.
+            let (user, is_new) = match (db::discord_user(tx, &id)?, &entry) {
+                (Some(user), _) => (user, false),
+                (None, Some(entry)) => (db::join_with_discord(tx, entry, &id, &username, &name)?, true),
+                (None, None) => {
+                    let msg = "You were just removed from this server.";
+                    return Err(ApiError::new(ErrorCode::Forbidden, msg).into());
                 }
-                None => db::join_with_discord(tx, &invite, &id, &username, &name)?,
             };
             db::create_session(tx, user.id, &new_token)?;
             Ok((user, is_new))

@@ -16,6 +16,8 @@ export interface LinkInfo {
   has_invite: boolean
   /** Set if people sign in with Discord on this server. */
   discord: string | null
+  /** Whoever is on a certain Discord server gets in without an invite. */
+  discord_members: boolean
 }
 
 export interface PickedFile {
@@ -40,6 +42,8 @@ function channel<T>(handler: (value: T) => void): Channel<T> {
 }
 
 export const currentAccount = () => invoke<Account | null>('current_account')
+/** The link of the server that this copy of the app was made for. */
+export const homeServer = () => invoke<string | null>('home_server')
 export const checkLink = (link: string) => invoke<LinkInfo>('check_link', { link })
 export const register = (link: string, username: string, password: string, name: string) =>
   invoke<void>('register', { link, username, password, name })

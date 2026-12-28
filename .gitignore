@@ -7,4 +7,5 @@ dist/
 .cargo/config.toml
 app/src-tauri/gen/
 app/demo/dist/
+juicebox.link
 app/demo/src-tauri/gen/

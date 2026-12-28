@@ -9,8 +9,10 @@ export type * from '../src/lib/ipc'
 
 /** Lets a scene decide how the next steps go. */
 export const script = {
+  /** Whether this copy of the app knows its server, so that nobody pastes a link. */
+  home: true,
   /** What happens after pasting a link. */
-  link: 'accept' as 'accept' | 'refuse' | 'wait',
+  link: 'accept' as 'accept' | 'refuse' | 'wait' | 'down',
   /** What happens after pressing "Continue with Discord". */
   discord: 'accept' as 'accept' | 'refuse' | 'wait',
   /** How far uploads get, from 0 to 1. */
@@ -32,9 +34,12 @@ export const currentAccount = async (): Promise<Account | null> =>
     ? { username: 'alex', host: server.link.host, link: `juicebox://${server.link.host}:7700/#lM5eRQkIwDFHsIUav9988cdFbkin2z4FBBUZkvD_7x0` }
     : null
 
+export const homeServer = async () => (script.home ? `juicebox://${server.link.host}:7700/#lM5eRQkIwDFHsIUav9988cdFbkin2z4FBBUZkvD_7x0` : null)
+
 export async function checkLink(link: string): Promise<LinkInfo> {
   if (script.link === 'wait') return forever()
   await sleep(500)
+  if (script.link === 'down') throw { code: 'offline', msg: "Can't reach the server. Check your internet connection, or ask if it's running." }
   if (script.link === 'refuse' || !link.startsWith('juicebox://')) {
     throw { code: 'bad_request', msg: "That's not a fucking invite link retard. It should start with juicebox://." }
   }

@@ -42,9 +42,12 @@ export interface Group {
 }
 
 const signedOut = () => (server.signedIn = false)
+/** For a copy of the app that wasn't made for one server. */
+const withLink = () => (signedOut(), (script.home = false))
 const passwords = () => {
   server.discord = false
   server.link.discord = null
+  script.home = false
 }
 const LINK = 'juicebox://203.0.113.5:7700/k7qf9xwm2abc#lM5eRQkIwDFHsIUav9988cdFbkin2z4FBBUZkvD_7x0'
 const paste = async () => {
@@ -70,31 +73,43 @@ export const groups: Group[] = [
     title: 'Joining',
     scenes: [
       {
-        id: 'link', title: 'Paste a link', about: 'The very first screen.',
-        before: signedOut, shows: 'input[placeholder^="juicebox"]',
+        id: 'first', title: 'First start', about: 'The dots ripple until the server answers.',
+        before: () => (signedOut(), (script.link = 'wait')), shows: 'form .hint',
+      },
+      {
+        id: 'sign-in', title: 'Continue with Discord', about: 'The only button your friends need.',
+        before: signedOut, shows: '.primary:not(:disabled)',
+      },
+      {
+        id: 'first-down', title: "Server isn't running", about: 'On the first start.',
+        before: () => (signedOut(), (script.link = 'down')), shows: '.error',
+      },
+      {
+        id: 'link', title: 'Paste a link', about: 'For someone with an invite, who is not on the Discord server.',
+        before: withLink, shows: 'input[placeholder^="juicebox"]',
       },
       {
         id: 'link-wrong', title: 'Wrong link', about: 'Something else was pasted.',
-        before: () => (signedOut(), (script.link = 'refuse')),
+        before: () => (withLink(), (script.link = 'refuse')),
         steps: async () => (await type('Link', 'https://example.com'), await press('Continue')), shows: '.error',
       },
       {
-        id: 'link-wait', title: 'Looking for the server', about: 'The dots ripple until the server answers.',
-        before: () => (signedOut(), (script.link = 'wait')), steps: paste, shows: '.primary:disabled',
+        id: 'link-wait', title: 'Checking the link', about: 'The dots ripple until the server answers.',
+        before: () => (withLink(), (script.link = 'wait')), steps: paste, shows: '.primary:disabled',
       },
       {
-        id: 'discord', title: 'Continue with Discord', about: 'The server answered, so the slice lights up.',
-        before: signedOut, steps: paste, shows: '.primary:not(:disabled)',
+        id: 'discord', title: 'Discord with a link', about: 'The server answered, so the slice lights up.',
+        before: withLink, steps: paste, shows: '.primary:not(:disabled)',
       },
       {
         id: 'discord-wait', title: 'Waiting for Discord', about: 'While the browser is open.',
         before: () => (signedOut(), (script.discord = 'wait')),
-        steps: async () => (await paste(), await press('Continue with Discord')), shows: 'form p:not(.hint)',
+        steps: () => press('Continue with Discord'), shows: 'form p:not(.hint)',
       },
       {
-        id: 'discord-no', title: 'Not a member', about: 'Signed in with Discord, but without a valid invite.',
+        id: 'discord-no', title: 'Not a member', about: 'Signed in with Discord, but not on your Discord server.',
         before: () => (signedOut(), (script.discord = 'refuse')),
-        steps: async () => (await paste(), await press('Continue with Discord')), shows: '.error',
+        steps: () => press('Continue with Discord'), shows: '.error',
       },
       {
         id: 'browser', title: 'Browser: signed in', about: 'The page Discord sends people back to.',

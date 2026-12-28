@@ -69,6 +69,12 @@ backups = 7
 # The Application ID from Discord's Developer Portal. It isn't secret. With it, people sign in with
 # Discord. Leave it empty to use usernames and passwords instead.
 discord_client_id = ""
+
+# To let everyone from a Discord server in without an invite: the ID of that server, and the ID of
+# your own Discord account, which makes you the owner. In Discord, turn on Settings, Advanced,
+# Developer Mode, then right-click the server or your name and copy the ID.
+discord_server_id = ""
+discord_owner_id = ""
 TOML
 fi
 if [ -n "$discord" ]; then

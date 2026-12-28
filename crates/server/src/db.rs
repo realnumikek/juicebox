@@ -287,15 +287,29 @@ fn claim_seat(tx: &Connection, invite: &str) -> DbResult<(Role, u8)> {
     let Some(owner) = owner else {
         return fail(ErrorCode::Forbidden, "This invite was already used or has expired. Ask for a new one.");
     };
+    let seat = free_seat(tx)?;
+    tx.execute("DELETE FROM invites WHERE code = ?1", [invite])?;
+    Ok((if owner { Role::Owner } else { Role::Member }, seat))
+}
+
+fn free_seat(tx: &Connection) -> DbResult<u8> {
     let taken: Vec<u8> = tx
         .prepare("SELECT seat FROM users WHERE removed = 0")?
         .query_map([], |r| r.get(0))?
         .collect::<Result<_, _>>()?;
-    let Some(seat) = (0..MAX_MEMBERS as u8).find(|seat| !taken.contains(seat)) else {
-        return fail(ErrorCode::Full, "This server is full. It holds 10 people.");
-    };
-    tx.execute("DELETE FROM invites WHERE code = ?1", [invite])?;
-    Ok((if owner { Role::Owner } else { Role::Member }, seat))
+    match (0..MAX_MEMBERS as u8).find(|seat| !taken.contains(seat)) {
+        Some(seat) => Ok(seat),
+        None => fail(ErrorCode::Full, "This server is full. It holds 10 people."),
+    }
+}
+
+/// Why someone new may come in with their Discord account.
+pub enum Entry {
+    Invite(String),
+    /// On the Discord server whose members are welcome.
+    Member,
+    /// The person who runs this.
+    Owner,
 }
 
 fn username_taken(tx: &Connection, username: &str) -> DbResult<bool> {
@@ -345,18 +359,25 @@ pub fn discord_user(tx: &Connection, discord_id: &str) -> DbResult<Option<User>>
     Ok(tx.prepare_cached(&sql)?.query_row([discord_id], user_from).optional()?)
 }
 
-/// Lets a Discord account in with an invite. Someone who was removed earlier gets their old account
-/// back, so that their messages are theirs again.
+/// Lets a Discord account in. Someone who was removed earlier needs an invite, and then gets their old
+/// account back, so that their messages are theirs again.
 pub fn join_with_discord(
     tx: &Connection,
-    invite: &str,
+    entry: &Entry,
     discord_id: &str,
     username: &str,
     name: &str,
 ) -> DbResult<User> {
-    let (role, seat) = claim_seat(tx, invite)?;
     let before: Option<UserId> =
         tx.query_row("SELECT id FROM users WHERE discord_id = ?1", [discord_id], |r| r.get(0)).optional()?;
+    let (role, seat) = match entry {
+        Entry::Invite(code) => claim_seat(tx, code)?,
+        Entry::Member if before.is_some() => {
+            return fail(ErrorCode::Forbidden, "You were removed from this server. Ask for an invite link.");
+        }
+        Entry::Member => (Role::Member, free_seat(tx)?),
+        Entry::Owner => (Role::Owner, free_seat(tx)?),
+    };
     if let Some(id) = before {
         tx.execute(
             "UPDATE users SET removed = 0, role = ?2, seat = ?3 WHERE id = ?1",

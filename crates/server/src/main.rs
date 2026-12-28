@@ -113,6 +113,8 @@ async fn run(config: Config) -> Result<()> {
     if let Some(link) = server.owner_link().await? {
         println!("\nNobody has joined yet. The first person to use this link becomes the owner:");
         print_link(&link);
+    } else {
+        tracing::info!("members sign in with {}", server.address_link());
     }
     tokio::select! {
         result = server.wait() => return result,

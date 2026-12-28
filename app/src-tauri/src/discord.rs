@@ -34,7 +34,8 @@ fn random() -> String {
 pub async fn discord_sign_in(app: AppHandle, link: String) -> Result<(), ApiError> {
     let link = account::parse(&link)?;
     let api = Api::new(&link)?;
-    let client_id = api.info().await?.discord.filter(|id| discord::valid_id(id));
+    let server = api.info().await?;
+    let client_id = server.discord.filter(|id| discord::valid_id(id));
     let client_id =
         client_id.ok_or_else(|| error(ErrorCode::BadRequest, "This server doesn't use Discord."))?;
 
@@ -50,8 +51,7 @@ pub async fn discord_sign_in(app: AppHandle, link: String) -> Result<(), ApiErro
         [
             ("client_id", client_id.as_str()),
             ("response_type", "code"),
-            // Shares only the account's name and picture.
-            ("scope", "identify"),
+            ("scope", discord::scope(server.discord_members)),
             ("redirect_uri", REDIRECT),
             ("state", &state),
             ("code_challenge", &challenge),

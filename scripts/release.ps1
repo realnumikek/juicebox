@@ -57,7 +57,7 @@ try {
     New-Item -ItemType Directory -Force $stage | Out-Null
     Copy-Item (Join-Path $linux "$target\release\juicebox-server") $stage -Force
     # Shell scripts must keep Unix line endings, whatever git did to them on Windows.
-    foreach ($file in 'install.sh', 'juicebox.service') {
+    foreach ($file in 'install.sh', 'install-user.sh', 'juicebox.service') {
         $text = [IO.File]::ReadAllText((Join-Path $root "deploy\$file")).Replace("`r`n", "`n")
         [IO.File]::WriteAllText((Join-Path $stage $file), $text)
     }
