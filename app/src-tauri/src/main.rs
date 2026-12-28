@@ -1,7 +1,10 @@
 // No console window next to the app in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::{path::PathBuf, sync::Mutex};
+use std::{
+    path::PathBuf,
+    sync::{Mutex, atomic::AtomicBool},
+};
 
 use juicebox_net::Connection;
 use tauri::{
@@ -11,11 +14,14 @@ use tauri::{
     webview::{PermissionKind, PermissionResponse},
 };
 
+use tauri_plugin_window_state::StateFlags;
+
 mod account;
 mod discord;
 mod files;
 mod session;
 mod system;
+mod update;
 
 use account::Account;
 use files::{Cache, Picked};
@@ -33,6 +39,8 @@ pub struct State {
     cache: Cache,
     /// Whether closing the window keeps the app running in the tray.
     close_to_tray: Mutex<bool>,
+    /// Whether something is going on that a restart would interrupt.
+    busy: AtomicBool,
 }
 
 /// Locks without caring about poisoning: every value here is valid after any partial update.
@@ -69,7 +77,12 @@ fn main() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(
+            // Size and place, but not whether the window was open: the app decides that itself.
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::all() & !StateFlags::VISIBLE)
+                .build(),
+        )
         .register_asynchronous_uri_scheme_protocol("media", files::serve)
         .invoke_handler(tauri::generate_handler![
             account::current_account,
@@ -93,8 +106,15 @@ fn main() {
             system::set_push_to_talk,
             system::idle_seconds,
             system::set_close_to_tray,
+            update::set_busy,
+            update::app_version,
         ])
         .setup(move |app| {
+            // An update that was installed in the background must not open the window.
+            let in_tray = std::env::args().any(|arg| arg == "--tray");
+            if profile.is_none() && update::install(app.handle(), in_tray) {
+                std::process::exit(0);
+            }
             let sub = |dir: PathBuf| match &profile {
                 Some(name) => dir.join("profiles").join(name),
                 None => dir,
@@ -111,20 +131,30 @@ fn main() {
                 picked: Picked::default(),
                 cache: Cache::open(cache_dir.join("files")),
                 close_to_tray: Mutex::new(true),
+                busy: AtomicBool::new(false),
                 profile: profile.clone(),
             });
-            create_window(app.handle(), local_dir.join("webview"), profile.as_deref())?;
+            create_window(app.handle(), local_dir.join("webview"), profile.as_deref(), !in_tray)?;
             create_tray(app.handle(), profile.as_deref())?;
+            if profile.is_none() {
+                update::watch(app.handle().clone());
+            }
             Ok(())
         })
         .run(tauri::generate_context!())
         .expect("the app failed to start");
 }
 
-fn create_window(app: &AppHandle, data_dir: PathBuf, profile: Option<&str>) -> tauri::Result<()> {
+fn create_window(
+    app: &AppHandle,
+    data_dir: PathBuf,
+    profile: Option<&str>,
+    visible: bool,
+) -> tauri::Result<()> {
     let title = profile.map_or("juicebox".into(), |name| format!("juicebox ({name})"));
     let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .title(title)
+        .visible(visible)
         .inner_size(1120.0, 720.0)
         .min_inner_size(640.0, 460.0)
         .data_directory(data_dir)

@@ -163,6 +163,35 @@ round, leaving the Discord server doesn't remove anyone who is already in.
 | Let someone in who lost their Discord account | `sudo -u juicebox juicebox-server -c /etc/juicebox/juicebox.toml link-discord NAME NEW_DISCORD_ID` |
 | Reset a password, if you don't use Discord | `sudo -u juicebox juicebox-server -c /etc/juicebox/juicebox.toml reset-password NAME` |
 
+### Send out a new version of the app
+
+Everyone's app updates itself. It looks for a new version when it starts and every three hours, downloads it in
+the background, and installs it the next time it is opened. If the window stays closed and nothing is going on,
+it also installs it in the tray. Calls, drafts and unsent messages are never interrupted.
+
+Once, make a key to sign updates with. Keep a copy of it somewhere safe: without it, apps that are already out
+there accept no more updates.
+
+```powershell
+cd app; npx tauri signer generate --ci -w $env:USERPROFILE\.juicebox-keys\update.key
+```
+
+Put the public half (`update.key.pub`) into `app/src-tauri/update.pub`. Then, for every new version, raise `version`
+in `Cargo.toml`, build it, and hand it to your server:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\publish-update.ps1 -Server USER@YOUR-HOST
+```
+
+The server passes updates on to signed-in members only. It can't make any itself, because the key never leaves
+your PC.
+
+### Restarts and backups
+
 Restarting takes about a second. Apps reconnect on their own, calls included, and messages written in the
 meantime are sent afterwards.
 
@@ -197,7 +226,7 @@ meantime are sent afterwards.
 - A shared screen adapts to its slowest viewer, down to 1 Mbit/s. Viewers below that keep the sound but get no
   picture until their connection improves.
 - Push to talk doesn't work while a program running as administrator is in front.
-- The app doesn't update itself. Send people the new installer; it installs over the old version.
+- The app updates itself, but only from 0.2.0 on. Anyone with an older version needs one more installer by hand.
 
 <p align="center"><img src="docs/seats-9.svg" alt=""></p>
 

@@ -196,6 +196,7 @@
           <label><input type="checkbox" bind:checked={settings.sounds} />Play sounds</label>
           <label><input type="checkbox" bind:checked={settings.closeToTray} />Keep running in the tray when I close the window</label>
         </fieldset>
+        {#await ipc.appVersion() then version}<p class="hint">Version {version}. Updates install by themselves.</p>{/await}
       {:else}
         <p class="hint">
           To make someone an admin{chat.discord ? '' : ', reset their password'} or remove them, click their seat at the top of the window. To

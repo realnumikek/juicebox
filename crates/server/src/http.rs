@@ -35,6 +35,8 @@ pub fn router(app: App) -> Router {
         .route("/api/files", post(upload).layer(DefaultBodyLimit::disable()))
         .route("/api/files/{id}", get(download))
         .route("/api/upload-check/{size}", get(upload_check))
+        .route("/api/update", get(update))
+        .route("/api/update/file", get(update_file))
         .route("/api/ws", get(ws::upgrade))
         .layer(DefaultBodyLimit::max(16 * 1024))
         .with_state(app)
@@ -401,6 +403,44 @@ async fn download(
     }
     let body = Body::from_stream(ReaderStream::with_capacity(file.take(len), 64 * 1024));
     Ok(response.body(body).expect("valid headers"))
+}
+
+/// `update.json` as `scripts/publish-update.ps1` writes it.
+#[derive(serde::Deserialize)]
+struct Published {
+    #[serde(flatten)]
+    update: AppUpdate,
+    file: String,
+}
+
+/// Read again every time, so that a new version needs no restart.
+async fn published(app: &App) -> Option<Published> {
+    let text = tokio::fs::read(app.config.update_dir().join("update.json")).await.ok()?;
+    let published: Published = serde_json::from_slice(&text)
+        .inspect_err(|error| tracing::error!("update.json can't be read: {error}"))
+        .ok()?;
+    let plain = |b: u8| b.is_ascii_alphanumeric() || b"._-".contains(&b);
+    (!published.file.starts_with('.') && published.file.bytes().all(plain)).then_some(published)
+}
+
+async fn update(State(app): State<App>, _: Auth) -> Json<Option<AppUpdate>> {
+    Json(published(&app).await.map(|published| published.update))
+}
+
+async fn update_file(State(app): State<App>, _: Auth) -> Answer<Response> {
+    let missing = || ApiError::new(ErrorCode::NotFound, "There is no update.");
+    let published = published(&app).await.ok_or_else(missing)?;
+    let file = tokio::fs::File::open(app.config.update_dir().join(published.file)).await;
+    let file = file.map_err(|error| {
+        tracing::error!("the installer named in update.json is missing: {error}");
+        missing()
+    })?;
+    let len = file.metadata().await.map_err(storage_error)?.len();
+    Ok(Response::builder()
+        .header(header::CONTENT_TYPE, "application/octet-stream")
+        .header(header::CONTENT_LENGTH, len)
+        .body(Body::from_stream(ReaderStream::with_capacity(file, 64 * 1024)))
+        .expect("valid headers"))
 }
 
 fn storage_error(error: std::io::Error) -> ApiError {

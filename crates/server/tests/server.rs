@@ -346,6 +346,36 @@ async fn a_discord_account_alone_opens_nothing() {
 }
 
 #[tokio::test]
+async fn updates_are_for_members_only_and_appear_without_a_restart() {
+    let host = Host::start().await;
+    let api = host.api();
+    let token = host.owner().await.token;
+    assert_eq!(api.update(&token).await.unwrap(), None, "nothing published yet");
+
+    let dir = host.dir.path().join("update");
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("app-2.0.0.exe"), b"installer").unwrap();
+    let publish = |file: &str| {
+        let json = json!({ "version": "2.0.0", "signature": "signed", "file": file });
+        std::fs::write(dir.join("update.json"), json.to_string()).unwrap();
+    };
+    publish("app-2.0.0.exe");
+    let update = AppUpdate { version: "2.0.0".into(), signature: "signed".into() };
+    assert_eq!(api.update(&token).await.unwrap(), Some(update));
+    assert_eq!(api.update_file(&token, 100).await.unwrap(), b"installer");
+    assert!(api.update_file(&token, 5).await.is_err(), "larger than allowed");
+
+    assert_eq!(api.update("wrong").await.unwrap_err().code, ErrorCode::Unauthorized);
+    assert_eq!(api.update_file("wrong", 100).await.unwrap_err().code, ErrorCode::Unauthorized);
+    // Nothing outside the folder can be named, not even by mistake.
+    for file in ["../key.pem", "..", "sub/app.exe", "C:app.exe"] {
+        publish(file);
+        assert_eq!(api.update(&token).await.unwrap(), None, "{file}");
+        assert!(api.update_file(&token, 1000).await.is_err(), "{file}");
+    }
+}
+
+#[tokio::test]
 async fn members_of_the_discord_server_get_in_without_an_invite() {
     let discord = Discord::start().await;
     let dir = tempfile::tempdir().unwrap();

@@ -1,12 +1,16 @@
 <script lang="ts">
   import { chat } from './lib/chat.svelte'
+  import * as ipc from './lib/ipc'
   import { watchSettings } from './lib/settings.svelte'
   import { dismiss, toasts, toastError } from './lib/toasts.svelte'
+  import { voice } from './lib/voice.svelte'
   import Join from './ui/Join.svelte'
   import Shell from './ui/Shell.svelte'
 
   watchSettings()
   chat.start().catch(toastError)
+
+  $effect(() => void ipc.setBusy(!!voice.channel || chat.unsent))
 
   let opening = $state(true)
   $effect(() => {

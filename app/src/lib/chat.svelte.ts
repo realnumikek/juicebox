@@ -317,6 +317,11 @@ class Chat {
     return (this.#rooms[channel] ??= new Room())
   }
 
+  /** Drafts, uploads and messages that would be lost if the app restarted now. */
+  get unsent(): boolean {
+    return this.outgoing.length > 0 || Object.values(this.#rooms).some((r) => !!r.draft.trim() || r.files.length > 0)
+  }
+
   open(channel: number) {
     const target = this.channels[channel]
     if (!target || target.kind === 'voice') return

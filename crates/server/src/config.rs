@@ -72,6 +72,11 @@ impl Config {
     pub fn files_dir(&self) -> PathBuf {
         self.data_dir.join("files")
     }
+
+    /// Holds the newest app for members: `update.json`, and the installer that it names.
+    pub fn update_dir(&self) -> PathBuf {
+        self.data_dir.join("update")
+    }
 }
 
 #[cfg(test)]

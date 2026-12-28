@@ -464,6 +464,16 @@ pub struct ServerInfo {
     pub discord_members: bool,
 }
 
+/// `GET /api/update`: the newest app that the server has for its members, or `null`. The installer itself
+/// is at `/api/update/file`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppUpdate {
+    /// Only a hint. What counts is the version inside the signature.
+    pub version: String,
+    /// Made with a key that the server doesn't have, so it can pass updates on but not make any.
+    pub signature: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RegisterBody {
     pub invite: String,

@@ -48,8 +48,9 @@ fn internal(msg: &str) -> ApiError {
 }
 
 fn token_entry(profile: Option<&str>) -> keyring::Result<keyring::Entry> {
-    // Saved sign-ins are filed under this name. Changing it would sign everybody out.
-    keyring::Entry::new("Juicebox", profile.unwrap_or("default"))
+    // Saved sign-ins are filed under this name. Changing it would sign everybody out. Only a test that
+    // installs a second app next to the real one is built with another.
+    keyring::Entry::new(option_env!("JUICEBOX_VAULT").unwrap_or("Juicebox"), profile.unwrap_or("default"))
 }
 
 pub fn load(dir: &Path, profile: Option<&str>) -> Option<Account> {

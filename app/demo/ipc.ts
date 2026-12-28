@@ -108,6 +108,8 @@ export const openLink = async (_url: string) => {}
 export const notify = async (_title: string, _body: string, _channel: number) => {}
 export const setPushToTalk = async (_key: number) => {}
 export const idleSeconds = async () => 0
+export const setBusy = async (_busy: boolean) => {}
+export const appVersion = async () => '0.2.0'
 export const setCloseToTray = async (_on: boolean) => {}
 
 let drag: (over: boolean) => void = () => {}

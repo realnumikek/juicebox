@@ -76,6 +76,9 @@ export const notify = (title: string, body: string, channel: number) =>
   invoke<void>('notify', { title, body, channel })
 export const setPushToTalk = (key: number) => invoke<void>('set_push_to_talk', { key })
 export const idleSeconds = () => invoke<number>('idle_seconds')
+/** While busy, the app doesn't restart by itself to install an update. */
+export const setBusy = (busy: boolean) => invoke<void>('set_busy', { busy })
+export const appVersion = () => invoke<string>('app_version')
 export const setCloseToTray = (on: boolean) => invoke<void>('set_close_to_tray', { on })
 
 export const onDrag = (handler: (over: boolean) => void) => listen<boolean>('drag', (e) => handler(e.payload))

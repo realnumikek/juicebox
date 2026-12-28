@@ -10,7 +10,7 @@ use std::{
 
 use futures_util::{SinkExt, StreamExt, stream::FuturesUnordered};
 use juicebox_proto::{
-    ApiError, Attachment, ErrorCode, JoinLink, LoginBody, RegisterBody, ServerInfo, Session,
+    ApiError, AppUpdate, Attachment, ErrorCode, JoinLink, LoginBody, RegisterBody, ServerInfo, Session,
     discord::DiscordBody,
 };
 use rand::Rng;
@@ -196,6 +196,30 @@ impl Api {
             request = request.header("range", range);
         }
         request.send().await.map_err(|e| explain(&e))
+    }
+
+    /// The newest app that the server has for its members.
+    pub async fn update(&self, token: &str) -> Result<Option<AppUpdate>, ApiError> {
+        let request = self.http.get(format!("{}/update", self.base)).bearer_auth(token);
+        read_json(request.send().await.map_err(|e| explain(&e))?).await
+    }
+
+    /// Downloads the installer that belongs to `update`. Whether it can be trusted is for the caller to
+    /// check, with the signature.
+    pub async fn update_file(&self, token: &str, limit: usize) -> Result<Vec<u8>, ApiError> {
+        let request = self.http.get(format!("{}/update/file", self.base)).bearer_auth(token);
+        let mut response = request.send().await.map_err(|e| explain(&e))?;
+        if !response.status().is_success() {
+            return Err(read_error(response).await);
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(|e| explain(&e))? {
+            bytes.extend_from_slice(&chunk);
+            if bytes.len() > limit {
+                return Err(error(ErrorCode::Internal, "The update is far too large to be one."));
+            }
+        }
+        Ok(bytes)
     }
 
     /// Opens a connection that keeps itself alive until it is dropped or the session ends.
