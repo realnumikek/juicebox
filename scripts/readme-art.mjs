@@ -1,4 +1,4 @@
-// Draws the pictures around the README: a banner in the style of a dot display, and dividers.
+// Draws the pictures around the README: a banner in the style of a dot display, dividers and a diagram.
 //
 //   node scripts/readme-art.mjs
 //
@@ -96,4 +96,34 @@ for (let taken = 1; taken <= 10; taken++) {
   )
   writeFileSync(join(root, 'docs', `seats-${taken}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 298 28" width="298" height="28">${seats.join('')}</svg>\n`)
 }
+// ---- the diagram ----------------------------------------------------------------------------
+// Every viewer picks its own font for the text, so the boxes leave plenty of room.
+
+const box = (x, y, width, title, text) => `<rect x="${x}" y="${y}" width="${width}" height="76" rx="4" fill="#120b02" stroke="#ffa500" stroke-width="1.5"/>
+<text x="${x + width / 2}" y="${y + 34}" class="title">${title}</text><text x="${x + width / 2}" y="${y + 56}">${text}</text>`
+const wire = (d) => `<path class="wire" d="${d}"/>`
+const note = (x, y, text) => `<text x="${x}" y="${y}" class="note">${text}</text>`
+
+writeFileSync(join(root, 'docs', 'diagram.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" role="img" aria-label="Your app and your friends' apps talk to your server, which keeps the messages and files and asks Discord who somebody is.">
+<style>
+text{font:15px Bahnschrift,'Segoe UI',system-ui,-apple-system,sans-serif;fill:#b3a48b;text-anchor:middle}
+.title{font-size:19px;font-weight:600;fill:#f6ecdc}
+.note{fill:#ffa500}
+.wire{fill:none;stroke:#ffa500;stroke-width:5;stroke-linecap:round;stroke-dasharray:0 10}
+</style>
+<rect width="1000" height="300" rx="14"/>
+${wire('M250 78H320Q340 78 340 98V130Q340 150 360 150H390')}
+${wire('M250 222H320Q340 222 340 202V170Q340 150 360 150')}
+${wire('M610 150H640Q660 150 660 130V98Q660 78 680 78H748')}
+${wire('M610 150H640Q660 150 660 170V202Q660 222 680 222H748')}
+${box(30, 40, 215, 'Your app', 'Windows')}
+${box(30, 184, 215, "Your friends' apps", 'up to nine more')}
+${box(393, 112, 214, 'Your server', 'one Rust program')}
+${box(755, 40, 215, 'Messages and files', 'stay on your server')}
+${box(755, 184, 215, 'Discord', 'only for signing in')}
+${note(420, 78, 'chat, files, calls')}
+${note(592, 232, 'who is this?')}
+</svg>
+`)
+
 console.log(`banner: ${Math.round(banner.length / 1024)} KB`)

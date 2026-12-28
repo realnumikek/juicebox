@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" role="img" aria-label="Your app and your friends' apps talk to your server, which keeps the messages and files and asks Discord who somebody is.">
+<style>
+text{font:15px Bahnschrift,'Segoe UI',system-ui,-apple-system,sans-serif;fill:#b3a48b;text-anchor:middle}
+.title{font-size:19px;font-weight:600;fill:#f6ecdc}
+.note{fill:#ffa500}
+.wire{fill:none;stroke:#ffa500;stroke-width:5;stroke-linecap:round;stroke-dasharray:0 10}
+</style>
+<rect width="1000" height="300" rx="14"/>
+<path class="wire" d="M250 78H320Q340 78 340 98V130Q340 150 360 150H390"/>
+<path class="wire" d="M250 222H320Q340 222 340 202V170Q340 150 360 150"/>
+<path class="wire" d="M610 150H640Q660 150 660 130V98Q660 78 680 78H748"/>
+<path class="wire" d="M610 150H640Q660 150 660 170V202Q660 222 680 222H748"/>
+<rect x="30" y="40" width="215" height="76" rx="4" fill="#120b02" stroke="#ffa500" stroke-width="1.5"/>
+<text x="137.5" y="74" class="title">Your app</text><text x="137.5" y="96">Windows</text>
+<rect x="30" y="184" width="215" height="76" rx="4" fill="#120b02" stroke="#ffa500" stroke-width="1.5"/>
+<text x="137.5" y="218" class="title">Your friends' apps</text><text x="137.5" y="240">up to nine more</text>
+<rect x="393" y="112" width="214" height="76" rx="4" fill="#120b02" stroke="#ffa500" stroke-width="1.5"/>
+<text x="500" y="146" class="title">Your server</text><text x="500" y="168">one Rust program</text>
+<rect x="755" y="40" width="215" height="76" rx="4" fill="#120b02" stroke="#ffa500" stroke-width="1.5"/>
+<text x="862.5" y="74" class="title">Messages and files</text><text x="862.5" y="96">stay on your server</text>
+<rect x="755" y="184" width="215" height="76" rx="4" fill="#120b02" stroke="#ffa500" stroke-width="1.5"/>
+<text x="862.5" y="218" class="title">Discord</text><text x="862.5" y="240">only for signing in</text>
+<text x="420" y="78" class="note">chat, files, calls</text>
+<text x="592" y="232" class="note">who is this?</text>
+</svg>

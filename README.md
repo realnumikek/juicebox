@@ -49,20 +49,9 @@
 
 ## How it fits together
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#120b02", "primaryTextColor": "#f6ecdc", "primaryBorderColor": "#ffa500", "lineColor": "#c98200", "edgeLabelBackground": "#2b1c06", "tertiaryTextColor": "#f6ecdc"}}}%%
-flowchart LR
-  you["Your app"]
-  friends["Your friends' apps"]
-  server["Your server"]
-  disk[("Messages and files")]
-  discord["Discord"]
-  you <-- "chat, files, calls" --> server
-  friends <-- "chat, files, calls" --> server
-  server --- disk
-  server -. "who is this?" .-> discord
-  linkStyle default color:#f6ecdc
-```
+<p align="center">
+  <img src="docs/diagram.svg" width="100%" alt="Your app and your friends' apps talk to your server. The server keeps the messages and files, and asks Discord who somebody is.">
+</p>
 
 - **Server:** one Rust program for a small Linux VPS. No database to set up, no domain, no certificates.
 - **App:** a Windows desktop app (Tauri: Rust with a small web interface).
@@ -263,7 +252,7 @@ New screens go into `app/demo/scenes.ts`.
 | `app/src-tauri` | The desktop app's Rust side |
 | `app/src` | The interface (Svelte) |
 | `app/demo` | The demo: a pretend server, and the list of screens |
-| `docs` | The pictures in this file. `node scripts/readme-art.mjs` draws the banner and the dividers |
+| `docs` | The pictures in this file. `node scripts/readme-art.mjs` draws the banner, the dividers and the diagram |
 | `app/src-tauri/icons` | The logo, drawn by `node scripts/draw-icon.mjs`. Then run `node scripts/icons.mjs` |
 
 <p align="center"><img src="docs/seats-10.svg" alt=""></p>
