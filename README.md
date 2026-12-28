@@ -1,12 +1,73 @@
-<img src="app/src-tauri/icons/juicebox.svg" width="96" alt="">
+<p align="center">
+  <img src="docs/banner.svg" width="100%" alt="juicebox">
+</p>
 
-# juicebox
+<h3 align="center">A private place for up to ten friends</h3>
 
-A private place for up to ten friends: text channels, direct messages, files, voice calls and screen
-sharing. You run the server, so nobody else has your conversations.
+<p align="center">
+  Text channels, direct messages, files, voice calls and screen sharing.<br>
+  You run the server, so nobody else has your conversations.
+</p>
+
+<p align="center">
+  <img alt="server: Rust" src="https://img.shields.io/badge/server-Rust-ffa500?style=flat-square&labelColor=2b1c06&logo=rust&logoColor=ffa500">
+  <img alt="app: Tauri 2" src="https://img.shields.io/badge/app-Tauri%202-ffa500?style=flat-square&labelColor=2b1c06&logo=tauri&logoColor=ffa500">
+  <img alt="interface: Svelte 5" src="https://img.shields.io/badge/interface-Svelte%205-ffa500?style=flat-square&labelColor=2b1c06&logo=svelte&logoColor=ffa500">
+  <img alt="runs on: Windows" src="https://img.shields.io/badge/runs%20on-Windows-ffa500?style=flat-square&labelColor=2b1c06">
+  <img alt="seats: 10" src="https://img.shields.io/badge/seats-10-ffa500?style=flat-square&labelColor=2b1c06">
+</p>
+
+<p align="center">
+  <a href="#set-up-the-server">Set up</a> |
+  <a href="#invite-people">Invite people</a> |
+  <a href="#look-after-the-server">Look after it</a> |
+  <a href="#how-private-is-it">Privacy</a> |
+  <a href="#building">Building</a>
+</p>
+
+<p align="center">
+  <img src="docs/watching.webp" width="100%" alt="Three people in a call. One of them shares a game, which fills the upper half of the window, above the chat.">
+</p>
+
+<p align="center"><img src="docs/seats-1.svg" alt=""></p>
+
+## What's inside
+
+| <img src="docs/chat.webp" alt="A text channel with replies, reactions, a hidden spoiler and a file"> | <img src="docs/emoji.webp" alt="The emoji picker, open above a message"> |
+| :---: | :---: |
+| **Chat** with replies, reactions, code, spoilers and files | **React** with any emoji, and search through everything said |
+| <img src="docs/share.webp" alt="The menu for sharing a screen: smooth, sharp or light, with or without sound"> | <img src="docs/light.webp" alt="The app in its light theme, during a call"> |
+| **Share a screen** in up to 1080p at 60 fps, with its sound | **Dark or light**, whichever you prefer |
+
+- **One click to get in.** Friends from your Discord server sign in with Discord, and bring their name and picture.
+- **Made for games.** The graphics card encodes shared screens, and push to talk works while a game is in front.
+- **Heals itself.** After a dropped connection, the chat and the call come back on their own. Messages written in
+  the meantime are sent afterwards.
+- **Small.** The server is one file and needs around 10 MB of memory. The installer is under 4 MB.
+
+<p align="center"><img src="docs/seats-2.svg" alt=""></p>
+
+## How it fits together
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#120b02", "primaryTextColor": "#f6ecdc", "primaryBorderColor": "#ffa500", "lineColor": "#c98200", "edgeLabelBackground": "#2b1c06", "tertiaryTextColor": "#f6ecdc"}}}%%
+flowchart LR
+  you["Your app"]
+  friends["Your friends' apps"]
+  server["Your server"]
+  disk[("Messages and files")]
+  discord["Discord"]
+  you <-- "chat, files, calls" --> server
+  friends <-- "chat, files, calls" --> server
+  server --- disk
+  server -. "who is this?" .-> discord
+  linkStyle default color:#f6ecdc
+```
 
 - **Server:** one Rust program for a small Linux VPS. No database to set up, no domain, no certificates.
 - **App:** a Windows desktop app (Tauri: Rust with a small web interface).
+
+<p align="center"><img src="docs/seats-3.svg" alt=""></p>
 
 ## Set up the server
 
@@ -30,7 +91,8 @@ only people with an invite.
 5. To let in everyone from your Discord server, you also need its ID and the ID of your own account. In
    Discord, turn on **Settings, Advanced, Developer Mode**, then right-click the server and your name.
 
-You can skip this. People then choose a username and password instead.
+> [!TIP]
+> You can skip this. People then choose a username and password instead.
 
 ### 2. Install it on a VPS
 
@@ -54,7 +116,8 @@ matters more: every shared screen is sent to each viewer, at up to 10 Mbit/s per
 3. If your provider has its own firewall (Hetzner, AWS, Oracle and others), open port **7700 for both TCP
    and UDP** there. If only TCP is open, chat works but calls don't.
 
-The installer prints your join link. **Whoever uses that first link becomes the owner**, so use it yourself.
+> [!IMPORTANT]
+> The installer prints your join link. **Whoever uses that first link becomes the owner**, so use it yourself.
 
 If the link shows a private address such as `10.0.0.4`, replace that part with the VPS's public IP.
 
@@ -75,11 +138,15 @@ sh juicebox-server/install-user.sh --port PORT --host YOUR-HOST \
 To update, unpack a newer archive and run `sh juicebox-server/install-user.sh` without options. The settings are
 in `~/juicebox/juicebox.toml`, and `journalctl --user -u juicebox` shows what the server is doing.
 
+<p align="center"><img src="docs/seats-4.svg" alt=""></p>
+
 ## Make an app that knows your server
 
 Then your friends only press **Continue with Discord**. The server writes its own link to the log when it
 starts (`members sign in with juicebox://…`). Put that link into a file called `juicebox.link` next to
 `Cargo.toml`, and build the installer. Git ignores the file, so your address stays private.
+
+<p align="center"><img src="docs/seats-5.svg" alt=""></p>
 
 ## Invite people
 
@@ -91,8 +158,11 @@ a link. Each link works for one person and lasts seven days.
 Whoever you remove stays out until you invite them again, even if they are on the Discord server. The other way
 round, leaving the Discord server doesn't remove anyone who is already in.
 
-Windows shows a "Windows protected your PC" warning for the installer, because it isn't signed with a paid
-certificate. People can continue with *More info*, then *Run anyway*.
+> [!NOTE]
+> Windows shows a "Windows protected your PC" warning for the installer, because it isn't signed with a paid
+> certificate. People can continue with *More info*, then *Run anyway*.
+
+<p align="center"><img src="docs/seats-6.svg" alt=""></p>
 
 ## Look after the server
 
@@ -107,10 +177,13 @@ certificate. People can continue with *More info*, then *Run anyway*.
 Restarting takes about a second. Apps reconnect on their own, calls included, and messages written in the
 meantime are sent afterwards.
 
-**Backups.** Everything is in `/var/lib/juicebox`. The server saves a copy of the database to `backups/`
-every day and keeps seven. Those copies are on the same disk, so also copy the folder somewhere else now
-and then. The most important files are `cert.pem` and `key.pem`: without them, every app has to join again
-with a new link.
+> [!WARNING]
+> **Backups.** Everything is in `/var/lib/juicebox`. The server saves a copy of the database to `backups/`
+> every day and keeps seven. Those copies are on the same disk, so also copy the folder somewhere else now
+> and then. The most important files are `cert.pem` and `key.pem`: without them, every app has to join again
+> with a new link.
+
+<p align="center"><img src="docs/seats-7.svg" alt=""></p>
 
 ## How private is it?
 
@@ -118,12 +191,15 @@ with a new link.
 - A join link contains the fingerprint of your server's certificate. The app talks to that exact server and
   refuses any other.
 - With Discord sign-in, the server learns each person's Discord name, ID and picture, and whether they are on
-  your Discord server. It can't read their Discord messages or list their other servers, and Discord never sees anything said here. Each sign-in is tied to
-  your server's certificate, so another server can't reuse it to get into yours.
+  your Discord server. It can't read their Discord messages or list their other servers, and Discord never sees
+  anything said here. Each sign-in is tied to your server's certificate, so another server can't reuse it to get
+  into yours.
 - Without Discord, passwords are stored as Argon2id hashes.
 - Direct messages are hidden from everyone else, admins included.
 - It is **not end-to-end encrypted**. Whoever controls the VPS could read messages and listen to calls.
 - Friends see each other's names, but never each other's IP addresses. All traffic goes through the server.
+
+<p align="center"><img src="docs/seats-8.svg" alt=""></p>
 
 ## Limits
 
@@ -133,6 +209,8 @@ with a new link.
   picture until their connection improves.
 - Push to talk doesn't work while a program running as administrator is in front.
 - The app doesn't update itself. Send people the new installer; it installs over the old version.
+
+<p align="center"><img src="docs/seats-9.svg" alt=""></p>
 
 ## Building
 
@@ -185,9 +263,12 @@ New screens go into `app/demo/scenes.ts`.
 | `app/src-tauri` | The desktop app's Rust side |
 | `app/src` | The interface (Svelte) |
 | `app/demo` | The demo: a pretend server, and the list of screens |
+| `docs` | The pictures in this file. `node scripts/readme-art.mjs` draws the banner and the dividers |
 | `app/src-tauri/icons` | The logo, drawn by `node scripts/draw-icon.mjs`. Then run `node scripts/icons.mjs` |
 
-### Tests
+<p align="center"><img src="docs/seats-10.svg" alt=""></p>
+
+## Tests
 
 ```powershell
 cargo test
@@ -201,8 +282,8 @@ cd app; npm test; npx tauri build --debug --no-bundle; cargo build -p juicebox-s
 ```
 
 Opens two copies of the app and has them chat, call and share a screen, including a server restart in the
-middle. With `E2E_DISCORD=1` the app knows its server and they sign in with a stand-in for Discord. Set `E2E_WSL` to the name of a WSL
-distribution to run the Linux server in it instead.
+middle. With `E2E_DISCORD=1` the app knows its server and they sign in with a stand-in for Discord. Set
+`E2E_WSL` to the name of a WSL distribution to run the Linux server in it instead.
 
 ```powershell
 cd app; npm run demo:build-web; npm run demo:check
@@ -210,3 +291,5 @@ cd app; npm run demo:build-web; npm run demo:check
 
 Opens every screen of the demo in both themes and makes sure that it shows what it should, without errors. Set
 `DEMO_OUT` to a folder to get a picture of each.
+
+<p align="center"><sub>All ten seats taken. Real Juicers Only.</sub></p>
